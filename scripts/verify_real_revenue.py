@@ -17,7 +17,7 @@ kept rows, in Decimal arithmetic.
 import csv
 import sys
 from collections import Counter
-from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from pathlib import Path
 
 CSV_PATH = Path("data/real/bronze_invoice_lines.csv")
