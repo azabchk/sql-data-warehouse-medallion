@@ -1,0 +1,20 @@
+[sqlfluff]
+dialect = postgres
+max_line_length = 120
+large_file_skip_byte_limit = 0
+# Layout/structure/ambiguity style rules are off: the SQL is hand-aligned
+# DDL and INSERT...SELECT where expression aliases add noise. Parse,
+# capitalisation, and reference rules stay on and gate CI.
+exclude_rules = layout, aliasing.expression, aliasing.unique, aliasing.table, structure, ambiguous, references.keywords
+
+[sqlfluff:rules:capitalisation.keywords]
+capitalisation_policy = upper
+
+[sqlfluff:rules:capitalisation.identifiers]
+capitalisation_policy = lower
+
+[sqlfluff:rules:capitalisation.functions]
+capitalisation_policy = lower
+
+[sqlfluff:rules:capitalisation.literals]
+capitalisation_policy = upper

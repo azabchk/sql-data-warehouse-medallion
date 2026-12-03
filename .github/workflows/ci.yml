@@ -31,8 +31,14 @@ jobs:
           python-version: "3.12"
       - name: Install Python dependencies
         run: pip install -r requirements-dev.txt
+      - name: Lint (Ruff + SQLFluff)
+        run: |
+          ruff check scripts tests airflow
+          sqlfluff lint sql/
       - name: Regenerate source data (deterministic)
         run: python scripts/generate_source_data.py
+      - name: Validate data contracts (schema-drift gate)
+        run: python scripts/validate_contracts.py
       - name: Run medallion pipeline
         run: |
           for f in sql/00_init_schemas.sql \
@@ -40,7 +46,9 @@ jobs:
                    sql/bronze/02_load_bronze.sql \
                    sql/silver/01_ddl_silver.sql \
                    sql/silver/02_load_silver.sql \
-                   sql/gold/01_ddl_gold.sql; do
+                   sql/silver/03_backfill.sql \
+                   sql/gold/01_ddl_gold.sql \
+                   sql/observability/01_observability_views.sql; do
             echo ">> $f"
             psql -v ON_ERROR_STOP=1 -h localhost -U warehouse -d warehouse -f "$f"
           done
@@ -50,5 +58,21 @@ jobs:
         run: python scripts/run_quality_checks.py
       - name: Defect detection report (gate)
         run: python scripts/defect_report.py
-      - name: Tests
-        run: pytest -q
+      - name: Holdout defect evaluation (blind test, gate)
+        run: python scripts/holdout_evaluation.py
+      - name: Observability report (HTML + Markdown)
+        run: python scripts/observability_report.py
+      - name: Tests with coverage
+        run: >-
+          pytest -q --cov=scripts --cov-report=xml
+          --cov-report=term-missing
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: warehouse-reports
+          path: |
+            reports/observability.html
+            reports/observability.md
+            coverage.xml
+          if-no-files-found: ignore

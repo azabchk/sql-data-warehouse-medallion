@@ -1,0 +1,16 @@
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+ignore = [
+    "E501",  # long SQL strings in scripts/tests; line-length is a guide
+]
+
+[tool.coverage.run]
+source = ["scripts"]
+omit = ["scripts/warehouse_scratch.py"]
+
+[tool.coverage.report]
+show_missing = true
