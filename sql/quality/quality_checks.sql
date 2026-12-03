@@ -130,4 +130,30 @@ SELECT 'audit_log_populated',
        CASE WHEN count(*) >= 16 THEN 'PASS' ELSE 'FAIL' END,
        count(*)::TEXT || ' load runs recorded in audit.load_runs'
 FROM audit.load_runs
-WHERE status = 'success';
+WHERE status = 'success'
+UNION ALL
+SELECT 'silver_sales_no_ship_before_order',
+       CASE WHEN count(*) = 0 THEN 'PASS' ELSE 'FAIL' END,
+       count(*)::TEXT || ' rows shipped before ordering'
+FROM silver.crm_sales WHERE ship_date < order_date
+UNION ALL
+SELECT 'silver_customers_no_duplicate_emails',
+       CASE WHEN count(*) = 0 THEN 'PASS' ELSE 'FAIL' END,
+       count(*)::TEXT || ' duplicate emails'
+FROM (SELECT email FROM silver.crm_customers WHERE email IS NOT NULL
+      GROUP BY email HAVING count(*) > 1) d
+UNION ALL
+SELECT 'silver_sales_no_zero_price',
+       CASE WHEN count(*) = 0 THEN 'PASS' ELSE 'FAIL' END,
+       count(*)::TEXT || ' zero-price rows'
+FROM silver.crm_sales WHERE price = 0
+UNION ALL
+SELECT 'gold_products_all_categorized',
+       CASE WHEN count(*) = 0 THEN 'PASS' ELSE 'FAIL' END,
+       count(*)::TEXT || ' products without category'
+FROM gold.dim_products WHERE category IS NULL
+UNION ALL
+SELECT 'silver_customers_no_future_created_dates',
+       CASE WHEN count(*) = 0 THEN 'PASS' ELSE 'FAIL' END,
+       count(*)::TEXT || ' future created dates'
+FROM silver.crm_customers WHERE created_date > current_date;

@@ -78,6 +78,31 @@ BEGIN
           FROM bronze.crm_customers c
           WHERE silver.parse_integer(c.customer_id) IS NOT NULL) d
     WHERE rn > 1;
+    -- v2.1: close holdout gaps. Precedence after duplicate id:
+    -- future_created_date, then duplicate_email (keep lowest customer_id).
+    INSERT INTO quarantine.rejected_rows (source_table, business_key, reason, payload)
+    SELECT 'bronze.crm_customers', customer_id, 'future_created_date', payload
+    FROM (SELECT c.customer_id, to_jsonb(c) AS payload,
+                 silver.parse_yyyymmdd(c.created_date) AS created_dt,
+                 row_number() OVER (PARTITION BY silver.parse_integer(c.customer_id)
+                     ORDER BY silver.parse_yyyymmdd(c.created_date) DESC NULLS LAST) AS rn
+          FROM bronze.crm_customers c
+          WHERE silver.parse_integer(c.customer_id) IS NOT NULL) d
+    WHERE rn = 1 AND created_dt > current_date;
+    INSERT INTO quarantine.rejected_rows (source_table, business_key, reason, payload)
+    SELECT 'bronze.crm_customers', customer_id, 'duplicate_email', payload
+    FROM (SELECT c.customer_id, to_jsonb(c) AS payload,
+                 row_number() OVER (PARTITION BY silver.parse_integer(c.customer_id)
+                     ORDER BY silver.parse_yyyymmdd(c.created_date) DESC NULLS LAST) AS rn,
+                 row_number() OVER (PARTITION BY lower(btrim(c.email))
+                     ORDER BY silver.parse_integer(c.customer_id),
+                              silver.parse_yyyymmdd(c.created_date) DESC NULLS LAST) AS email_rn
+          FROM bronze.crm_customers c
+          WHERE silver.parse_integer(c.customer_id) IS NOT NULL
+            AND coalesce(silver.parse_yyyymmdd(c.created_date), DATE '1900-01-01')
+                <= current_date
+            AND NULLIF(btrim(c.email), '') IS NOT NULL) d
+    WHERE rn = 1 AND email_rn > 1;
     INSERT INTO silver.crm_customers
     SELECT customer_id, first_name, last_name, email, gender, marital_status, created_date
     FROM (
@@ -95,10 +120,15 @@ BEGIN
                 ELSE 'Unknown' END AS marital_status,
             silver.parse_yyyymmdd(created_date) AS created_date,
             row_number() OVER (PARTITION BY silver.parse_integer(customer_id)
-                ORDER BY silver.parse_yyyymmdd(created_date) DESC NULLS LAST) AS rn
+                ORDER BY silver.parse_yyyymmdd(created_date) DESC NULLS LAST) AS rn,
+            row_number() OVER (PARTITION BY lower(btrim(email))
+                ORDER BY silver.parse_integer(customer_id),
+                         silver.parse_yyyymmdd(created_date) DESC NULLS LAST) AS email_rn
         FROM bronze.crm_customers
         WHERE silver.parse_integer(customer_id) IS NOT NULL
-    ) deduped WHERE rn = 1;
+    ) deduped WHERE rn = 1
+      AND coalesce(created_date, DATE '1900-01-01') <= current_date
+      AND (coalesce(email, '') = '' OR email_rn = 1);
     GET DIAGNOSTICS v_loaded = ROW_COUNT;
     SELECT count(*) INTO v_rejected FROM quarantine.rejected_rows
      WHERE source_table = 'bronze.crm_customers';
@@ -124,6 +154,16 @@ BEGIN
           FROM bronze.crm_products p
           WHERE silver.parse_integer(p.product_id) IS NOT NULL) d
     WHERE rn > 1;
+    INSERT INTO quarantine.rejected_rows (source_table, business_key, reason, payload)
+    SELECT 'bronze.crm_products', product_id, 'unknown_category', payload
+    FROM (SELECT p.product_id, to_jsonb(p) AS payload, btrim(p.category_id) AS cat_id,
+                 row_number() OVER (PARTITION BY silver.parse_integer(p.product_id)
+                     ORDER BY silver.parse_yyyymmdd(p.start_date) DESC NULLS LAST) AS rn
+          FROM bronze.crm_products p
+          WHERE silver.parse_integer(p.product_id) IS NOT NULL) d
+    WHERE rn = 1 AND NOT EXISTS (
+        SELECT 1 FROM bronze.erp_product_categories c
+        WHERE btrim(c.category_id) = d.cat_id);
     INSERT INTO silver.crm_products
     SELECT product_id, product_key, product_name, category_id, cost, product_line,
            start_date,
@@ -146,7 +186,9 @@ BEGIN
                 ORDER BY silver.parse_yyyymmdd(start_date) DESC NULLS LAST) AS rn
         FROM bronze.crm_products
         WHERE silver.parse_integer(product_id) IS NOT NULL
-    ) deduped WHERE rn = 1;
+    ) deduped WHERE rn = 1 AND EXISTS (
+        SELECT 1 FROM bronze.erp_product_categories c
+        WHERE btrim(c.category_id) = deduped.category_id);
     GET DIAGNOSTICS v_loaded = ROW_COUNT;
     SELECT count(*) INTO v_rejected FROM quarantine.rejected_rows
      WHERE source_table = 'bronze.crm_products';
@@ -185,6 +227,11 @@ BEGIN
                          THEN 'invalid_quantity'
                      WHEN silver.parse_yyyymmdd(s.order_date) > current_date
                          THEN 'future_order_date'
+                     WHEN silver.parse_yyyymmdd(s.ship_date)
+                          < silver.parse_yyyymmdd(s.order_date)
+                         THEN 'ship_before_order'
+                     WHEN coalesce(silver.parse_numeric(s.price), 0) = 0
+                         THEN 'zero_price'
                  END AS reason,
                  row_number() OVER (PARTITION BY btrim(s.order_number),
                      btrim(s.product_key) ORDER BY s.customer_id) AS rn
@@ -220,7 +267,9 @@ BEGIN
         FROM bronze.crm_sales s
     ) deduped
     WHERE rn = 1 AND customer_ok AND product_ok AND quantity > 0
-      AND coalesce(order_date, DATE '1900-01-01') <= current_date;
+      AND coalesce(order_date, DATE '1900-01-01') <= current_date
+      AND (ship_date IS NULL OR order_date IS NULL OR ship_date >= order_date)
+      AND price > 0;
     GET DIAGNOSTICS v_loaded = ROW_COUNT;
     SELECT count(*) INTO v_rejected FROM quarantine.rejected_rows
      WHERE source_table = 'bronze.crm_sales';

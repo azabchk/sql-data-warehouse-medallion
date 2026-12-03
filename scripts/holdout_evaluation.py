@@ -3,12 +3,17 @@
 
 The v1 defect report measures defects the generator and the checks were
 designed together (414/414). This script is the honest counterweight: a
-separately seeded dataset (seed 20261203, different ids, counts, and
+separately seeded dataset (fresh seed 20261204, different ids, counts, and
 value patterns) with defect types the original manifest never contained
 -- non-numeric ids, invalid quantities, future order dates, and several
-types the warehouse currently does NOT catch. It measures detected vs
-missed per type plus false positives on untouched clean rows, and
-writes docs/holdout_evaluation.md. Misses are reported, not hidden.
+types the warehouse originally did NOT catch (v2.0 result, seed
+20261203: 479/537 = 89.2% recall, 0 false positives; the five gaps
+were ship-before-order, duplicate emails, zero price, unknown
+category, future created date). v2.1 closed those five gaps with
+silver quarantine rules + quality checks and re-runs this evaluation
+on a fresh seed. It measures detected vs missed per type plus false
+positives on untouched clean rows, and writes
+docs/holdout_evaluation.md. Misses are reported, not hidden.
 
 Runs against a scratch database (warehouse_holdout); the demo database
 and its verified numbers are untouched. Exit 1 if false positives > 0
@@ -28,12 +33,12 @@ from warehouse_scratch import drop_database, recreate_database, run_pipeline
 
 ROOT = Path(__file__).resolve().parents[1]
 HOLDOUT_DB = "warehouse_holdout"
-SEED = 20261203
+SEED = 20261204
 N_CUSTOMERS, N_PRODUCTS, N_SALES = 2000, 200, 10000
 FIRST_CUSTOMER = 20001
 
-# Injected counts per defect type. Types marked MISSED are known gaps:
-# the warehouse loads them today; the evaluation proves and counts that.
+# Injected counts per defect type. The last five were known gaps in
+# v2.0 (89.2% recall); v2.1 quarantines them in silver.
 INJECTED = {
     "duplicate_customers": 30,
     "null_customer_ids": 12,
@@ -52,20 +57,14 @@ INJECTED = {
     "duplicate_locations": 18,
     "duplicate_demographics": 14,
     "future_birth_dates": 16,
-    # Known gaps (expected missed):
+    # Former known gaps, closed in v2.1:
     "ship_before_order": 22,
     "duplicate_email_customers": 10,
     "zero_price_sales": 12,
     "unknown_category_products": 8,
     "future_created_date_customers": 6,
 }
-KNOWN_GAPS = {
-    "ship_before_order": "no ship_date >= order_date rule yet",
-    "duplicate_email_customers": "email uniqueness is not enforced",
-    "zero_price_sales": "price = 0 passes amount = quantity * price",
-    "unknown_category_products": "category FK to ERP is not enforced",
-    "future_created_date_customers": "created_date sanity is not checked",
-}
+KNOWN_GAPS = {}
 
 
 def generate(workdir: Path) -> dict:
@@ -250,12 +249,13 @@ DETECTED_SQL = {
     "duplicate_locations": "SELECT count(*) FROM quarantine.rejected_rows WHERE source_table='bronze.erp_customer_locations' AND reason='duplicate_customer_id'",
     "duplicate_demographics": "SELECT count(*) FROM quarantine.rejected_rows WHERE source_table='bronze.erp_customer_demographics' AND reason='duplicate_customer_id'",
     "future_birth_dates": "SELECT count(*) FROM silver.erp_customer_demographics WHERE birth_date IS NULL",
-    # Known gaps: count how many slipped into silver/gold (detected = 0).
-    "ship_before_order": "SELECT 0",
-    "duplicate_email_customers": "SELECT 0",
-    "zero_price_sales": "SELECT 0",
-    "unknown_category_products": "SELECT 0",
-    "future_created_date_customers": "SELECT 0",
+    # Former gaps: detected via quarantine above; slipped counts below
+    # must now be 0 and are reported in the doc notes if not.
+    "ship_before_order": "SELECT count(*) FROM quarantine.rejected_rows WHERE source_table='bronze.crm_sales' AND reason='ship_before_order'",
+    "duplicate_email_customers": "SELECT count(*) FROM quarantine.rejected_rows WHERE source_table='bronze.crm_customers' AND reason='duplicate_email'",
+    "zero_price_sales": "SELECT count(*) FROM quarantine.rejected_rows WHERE source_table='bronze.crm_sales' AND reason='zero_price'",
+    "unknown_category_products": "SELECT count(*) FROM quarantine.rejected_rows WHERE source_table='bronze.crm_products' AND reason='unknown_category'",
+    "future_created_date_customers": "SELECT count(*) FROM quarantine.rejected_rows WHERE source_table='bronze.crm_customers' AND reason='future_created_date'",
 }
 
 SLIPPED_SQL = {
@@ -324,8 +324,10 @@ def main() -> int:
         f"(seed {SEED}, {N_CUSTOMERS:,} customers / {N_PRODUCTS} products "
         f"/ {N_SALES:,} sales, synthetic) with defect types and value "
         "patterns the original 414-defect manifest never contained. "
-        "Unlike the v1 report, this is a blind test: some types are "
-        "known gaps and are counted as missed.",
+        "Before-fix result (v2.0, seed 20261203): 479/537 = 89.2% "
+        "recall, 0 false positives, five documented gaps. v2.1 closed "
+        "those gaps; this run uses a fresh seed so the fix is measured "
+        "on unseen data, not the data that exposed the gaps.",
         "",
         "| Defect type | Injected | Detected | Note |",
         "|---|---:|---:|---|",
@@ -340,8 +342,7 @@ def main() -> int:
         f"| **Total** | **{total_injected}** | **{total_detected}** | |",
         "",
         f"- **Recall: {total_detected}/{total_injected} = "
-        f"{recall:.1%}** (misses are the five known gaps above; every "
-        "other injected type was fully detected)",
+        f"{recall:.1%}** (before-fix v2.0: 479/537 = 89.2%)",
         f"- **False positives: {false_positives}** untouched clean rows "
         f"quarantined or lost out of {len(meta['clean_order_numbers']):,} "
         f"clean sales + {len(meta['clean_customer_ids']):,} clean "
