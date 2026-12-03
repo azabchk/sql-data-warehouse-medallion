@@ -1,0 +1,101 @@
+reason,sheet,row_number,invoice_masked,stock_code,description,quantity,invoice_date,price,customer_id_present,country,first_sheet,first_row,confirmed
+duplicate_cross_sheet,Year 2010-2011,4116,53***49,20894,HANGING BAUBLE T-LIGHT HOLDER LARGE,3,2010-12-02 13:49:00,2.95,True,United Kingdom,Year 2009-2010,507054,True
+duplicate_cross_sheet,Year 2010-2011,1467,53***44,21888,BINGO SET,1,2010-12-01 14:32:00,7.62,False,United Kingdom,Year 2009-2010,504405,True
+duplicate_cross_sheet,Year 2010-2011,5731,53***74,84987,SET OF 36 TEATIME PAPER DOILIES,1,2010-12-03 11:35:00,1.45,True,United Kingdom,Year 2009-2010,508636,True
+duplicate_cross_sheet,Year 2010-2011,10169,53***27,22867,HAND WARMER BIRD DESIGN,48,2010-12-06 08:42:00,2.1,True,United Kingdom,Year 2009-2010,513107,True
+duplicate_cross_sheet,Year 2010-2011,8883,53***54,22374,AIRLINE BAG VINTAGE JET SET RED,2,2010-12-05 13:05:00,4.25,True,United Kingdom,Year 2009-2010,511828,True
+duplicate_cross_sheet,Year 2010-2011,10138,53***25,22086,PAPER CHAIN KIT 50'S CHRISTMAS,2,2010-12-05 16:41:00,2.95,True,United Kingdom,Year 2009-2010,513076,True
+duplicate_cross_sheet,Year 2010-2011,2806,53***92,22742,MAKE YOUR OWN PLAYTIME CARD KIT,1,2010-12-01 17:06:00,5.91,False,United Kingdom,Year 2009-2010,505744,True
+duplicate_cross_sheet,Year 2010-2011,17810,53***80,22343,PARTY PIZZA DISH RED RETROSPOT,6,2010-12-08 12:45:00,0.85,True,United Kingdom,Year 2009-2010,520748,True
+duplicate_cross_sheet,Year 2010-2011,11918,53***51,21756,BATH BUILDING BLOCK WORD,1,2010-12-06 12:23:00,5.95,True,United Kingdom,Year 2009-2010,514906,True
+duplicate_cross_sheet,Year 2010-2011,4284,53***56,48173C,DOORMAT BLACK FLOCK,1,2010-12-02 14:23:00,7.95,False,United Kingdom,Year 2009-2010,507221,True
+duplicate_cross_sheet,Year 2010-2011,3064,53***94,85123A,WHITE HANGING HEART T-LIGHT HOLDER,6,2010-12-01 17:22:00,2.95,True,United Kingdom,Year 2009-2010,506002,True
+duplicate_cross_sheet,Year 2010-2011,20758,53***71,21181,PLEASE ONE PERSON METAL SIGN,1,2010-12-09 14:09:00,4.21,False,United Kingdom,Year 2009-2010,523696,True
+duplicate_cross_sheet,Year 2010-2011,17576,53***69,22562,MONSTERS STENCIL CRAFT,1,2010-12-08 12:17:00,1.25,True,United Kingdom,Year 2009-2010,520514,True
+duplicate_cross_sheet,Year 2010-2011,13939,53***34,18007,ESSENTIAL BALM 3.5g TIN IN ENVELOPE,1,2010-12-06 16:57:00,0.43,False,United Kingdom,Year 2009-2010,516877,True
+duplicate_cross_sheet,Year 2010-2011,14454,53***93,21936,RED RETROSPOT PICNIC BAG,5,2010-12-07 12:21:00,2.95,True,United Kingdom,Year 2009-2010,517392,True
+duplicate_cross_sheet,Year 2010-2011,22311,53***63,21165,BEWARE OF THE CAT METAL SIGN,1,2010-12-09 17:27:00,1.69,True,United Kingdom,Year 2009-2010,525249,True
+duplicate_cross_sheet,Year 2010-2011,4931,53***21,22197,SMALL POPCORN HOLDER,5,2010-12-02 17:17:00,0.85,True,United Kingdom,Year 2009-2010,507869,True
+duplicate_cross_sheet,Year 2010-2011,13862,53***34,85017B,ENVELOPE 50 BLOSSOM IMAGES,2,2010-12-06 16:57:00,0.85,False,United Kingdom,Year 2009-2010,516800,True
+duplicate_cross_sheet,Year 2010-2011,10063,53***24,21790,VINTAGE SNAP CARDS,6,2010-12-05 16:24:00,0.85,True,United Kingdom,Year 2009-2010,513001,True
+duplicate_cross_sheet,Year 2010-2011,5733,53***74,22222,CAKE PLATE LOVEBIRD WHITE,1,2010-12-03 11:35:00,4.95,True,United Kingdom,Year 2009-2010,508671,True
+duplicate_cross_sheet,Year 2010-2011,18270,53***15,21481,FAWN BLUE HOT WATER BOTTLE,6,2010-12-08 13:49:00,2.95,True,United Kingdom,Year 2009-2010,521208,True
+duplicate_cross_sheet,Year 2010-2011,8825,53***53,22913,RED COAT RACK PARIS FASHION,2,2010-12-05 13:03:00,4.95,True,United Kingdom,Year 2009-2010,511763,True
+duplicate_cross_sheet,Year 2010-2011,18422,53***23,48138,DOORMAT UNION FLAG,1,2010-12-08 14:25:00,14.43,False,United Kingdom,Year 2009-2010,521360,True
+duplicate_cross_sheet,Year 2010-2011,14452,53***93,20717,STRAWBERRY SHOPPER BAG,20,2010-12-07 12:21:00,1.25,True,United Kingdom,Year 2009-2010,517390,True
+duplicate_cross_sheet,Year 2010-2011,17211,53***90,21191,LARGE WHITE HONEYCOMB PAPER BELL,17,2010-12-08 10:38:00,2.1,True,United Kingdom,Year 2009-2010,520149,True
+duplicate_within_sheet,Year 2009-2010,189328,50***76,82578,KITCHEN METAL SIGN,2,2010-05-09 11:29:00,0.55,True,United Kingdom,Year 2009-2010,189317,True
+duplicate_within_sheet,Year 2010-2011,452466,57***37,22030,SWALLOWS GREETING CARD,12,2011-11-09 14:11:00,0.42,True,United Kingdom,Year 2010-2011,452422,True
+duplicate_within_sheet,Year 2009-2010,495845,53***99,22702,BLACK AND WHITE CAT BOWL,1,2010-11-28 14:49:00,2.1,True,United Kingdom,Year 2009-2010,495841,True
+duplicate_within_sheet,Year 2009-2010,53865,49***59,20971,PINK BLUE FELT CRAFT TRINKET BOX,1,2010-01-13 15:24:00,1.25,True,United Kingdom,Year 2009-2010,53847,True
+duplicate_within_sheet,Year 2009-2010,496138,53***05,22662,LUNCH BAG DOLLY GIRL DESIGN,1,2010-11-28 15:04:00,1.65,True,United Kingdom,Year 2009-2010,496136,True
+duplicate_within_sheet,Year 2010-2011,233206,55***42,22630,DOLLY GIRL LUNCH BOX,1,2011-06-20 12:53:00,1.95,True,United Kingdom,Year 2010-2011,233189,True
+duplicate_within_sheet,Year 2010-2011,112903,54***01,21461,BLUE EASTER EGG HUNT START POST,1,2011-03-07 17:52:00,1.95,True,United Kingdom,Year 2010-2011,112868,True
+duplicate_within_sheet,Year 2009-2010,58424,49***51,22227,"DECORATION, HANGING HEART+MIRROR",10,2010-01-17 12:30:00,0.65,True,United Kingdom,Year 2009-2010,58411,True
+duplicate_within_sheet,Year 2010-2011,88780,54***16,22087,PAPER BUNTING WHITE LACE,3,2011-02-13 15:26:00,2.95,True,United Kingdom,Year 2010-2011,88779,True
+duplicate_within_sheet,Year 2009-2010,1092,48***48,22276,WASH BAG VINTAGE ROSE PAISLEY,1,2009-12-01 12:32:00,2.55,False,United Kingdom,Year 2009-2010,1091,True
+duplicate_within_sheet,Year 2010-2011,373571,56***32,23206,LUNCH BAG APPLE DESIGN,1,2011-10-03 13:46:00,1.65,True,France,Year 2010-2011,373555,True
+duplicate_within_sheet,Year 2010-2011,70910,54***06,20676,RED RETROSPOT BOWL,24,2011-01-25 13:37:00,1.25,True,Germany,Year 2010-2011,70909,True
+duplicate_within_sheet,Year 2009-2010,230190,51***38,85123A,WHITE HANGING HEART T-LIGHT HOLDER,1,2010-06-09 13:08:00,2.95,True,United Kingdom,Year 2009-2010,230090,True
+duplicate_within_sheet,Year 2009-2010,410530,52***44,22196,SMALL HEART MEASURING SPOONS,1,2010-10-24 12:00:00,0.85,True,United Kingdom,Year 2009-2010,410502,True
+duplicate_within_sheet,Year 2009-2010,408475,52***04,22043,CHRISTMAS CARD SCREEN PRINT,12,2010-10-22 12:22:00,0.42,True,United Kingdom,Year 2009-2010,408474,True
+duplicate_within_sheet,Year 2010-2011,376334,56***21,21026,SPACE OWL,1,2011-10-04 14:33:00,1.25,True,United Kingdom,Year 2010-2011,376298,True
+duplicate_within_sheet,Year 2009-2010,351452,52***79,22400,MAGNETS PACK OF 4 HOME SWEET HOME,3,2010-09-22 16:34:00,1.25,True,United Kingdom,Year 2009-2010,351447,True
+duplicate_within_sheet,Year 2009-2010,386520,52***64,21559,STRAWBERRY LUNCH BOX WITH CUTLERY,6,2010-10-12 11:39:00,2.55,True,United Kingdom,Year 2009-2010,386514,True
+duplicate_within_sheet,Year 2009-2010,441095,53***39,22423,REGENCY CAKESTAND 3 TIER,1,2010-11-08 12:22:00,12.75,True,United Kingdom,Year 2009-2010,441079,True
+duplicate_within_sheet,Year 2009-2010,368254,52***21,18098C,PORCELAIN BUTTERFLY OIL BURNER,1,2010-10-03 12:00:00,2.95,True,United Kingdom,Year 2009-2010,368252,True
+duplicate_within_sheet,Year 2009-2010,520867,53***81,72799E,IVORY PILLAR CANDLE SILVER FLOCK,1,2010-12-08 12:46:00,2.95,True,United Kingdom,Year 2009-2010,520863,True
+duplicate_within_sheet,Year 2009-2010,105935,49***02,22268,EASTER DECORATION SITTING BUNNY,1,2010-02-28 15:01:00,0.85,True,United Kingdom,Year 2009-2010,105932,True
+duplicate_within_sheet,Year 2009-2010,172020,50***09,22362,GLASS JAR PEACOCK BATH SALTS,1,2010-04-25 12:34:00,2.95,True,United Kingdom,Year 2009-2010,171965,True
+duplicate_within_sheet,Year 2010-2011,42807,54***21,21164,HOME SWEET HOME METAL SIGN,1,2011-01-04 12:51:00,2.95,True,United Kingdom,Year 2010-2011,42792,True
+duplicate_within_sheet,Year 2009-2010,255695,51***47,22468,BABUSHKA LIGHTS STRING OF 10,1,2010-06-30 11:43:00,6.75,True,United Kingdom,Year 2009-2010,255686,True
+non_product_stock_code,Year 2009-2010,156019,50***88,TEST001,This is a test product.,5,2010-04-12 09:52:00,4.5,True,United Kingdom,Year 2009-2010,156019,True
+non_product_stock_code,Year 2009-2010,404228,C5***93,S,SAMPLES,-1,2010-10-20 13:21:00,113.97,False,United Kingdom,Year 2009-2010,404228,True
+non_product_stock_code,Year 2009-2010,136476,50***67,POST,POSTAGE,2,2010-03-24 15:24:00,18,True,France,Year 2009-2010,136476,True
+non_product_stock_code,Year 2010-2011,339084,C5***78,M,Manual,-1,2011-09-13 13:33:00,92.93,False,United Kingdom,Year 2010-2011,339084,True
+non_product_stock_code,Year 2009-2010,453706,53***70,POST,POSTAGE,5,2010-11-12 11:41:00,18,True,Germany,Year 2009-2010,453706,True
+non_product_stock_code,Year 2009-2010,222045,51***11,DOT,DOTCOM POSTAGE,1,2010-06-04 14:59:00,46.6,False,United Kingdom,Year 2009-2010,222045,True
+non_product_stock_code,Year 2009-2010,394913,C5***32,M,Manual,-1,2010-10-15 15:25:00,530.31,True,United Kingdom,Year 2009-2010,394913,True
+non_product_stock_code,Year 2009-2010,380037,52***73,DOT,DOTCOM POSTAGE,1,2010-10-08 10:22:00,105.45,False,United Kingdom,Year 2009-2010,380037,True
+non_product_stock_code,Year 2010-2011,339305,56***86,POST,POSTAGE,1,2011-09-13 14:23:00,18,True,Germany,Year 2010-2011,339305,True
+non_product_stock_code,Year 2010-2011,161391,55***74,DOT,DOTCOM POSTAGE,1,2011-04-18 13:58:00,46.86,False,United Kingdom,Year 2010-2011,161391,True
+non_product_stock_code,Year 2010-2011,358222,56***35,DOT,DOTCOM POSTAGE,1,2011-09-23 17:04:00,201.82,False,United Kingdom,Year 2010-2011,358222,True
+non_product_stock_code,Year 2009-2010,71075,C4***93,ADJUST,Adjustment by john on 26/01/2010 17,-1,2010-01-26 17:21:00,36.75,True,Germany,Year 2009-2010,71075,True
+non_product_stock_code,Year 2009-2010,118025,50***54,POST,POSTAGE,1,2010-03-09 11:10:00,145,True,Germany,Year 2009-2010,118025,True
+non_product_stock_code,Year 2010-2011,293440,C5***01,M,Manual,-144,2011-08-08 10:09:00,0.11,True,United Kingdom,Year 2010-2011,293440,True
+non_product_stock_code,Year 2009-2010,48321,C4***98,M,Manual,-1,2010-01-08 10:40:00,780.52,True,EIRE,Year 2009-2010,48321,True
+non_product_stock_code,Year 2010-2011,193451,C5***31,S,SAMPLES,-1,2011-05-17 15:09:00,2.98,False,United Kingdom,Year 2010-2011,193451,True
+non_product_stock_code,Year 2010-2011,104402,54***76,M,Manual,1,2011-02-28 14:19:00,764.12,False,United Kingdom,Year 2010-2011,104402,True
+non_product_stock_code,Year 2009-2010,157879,50***40,M,Manual,1,2010-04-13 14:02:00,0.85,True,United Kingdom,Year 2009-2010,157879,True
+non_product_stock_code,Year 2009-2010,127404,50***44,M,Manual,5,2010-03-17 14:55:00,0.3,True,United Kingdom,Year 2009-2010,127404,True
+non_product_stock_code,Year 2010-2011,424472,C5***68,M,Manual,-1,2011-10-28 12:50:00,907,True,United Kingdom,Year 2010-2011,424472,True
+non_product_stock_code,Year 2009-2010,8376,49***74,DOT,DOTCOM POSTAGE,1,2009-12-03 14:39:00,862.67,False,United Kingdom,Year 2009-2010,8376,True
+non_product_stock_code,Year 2009-2010,300179,51***60,DOT,DOTCOM POSTAGE,1,2010-08-10 14:03:00,267.65,False,United Kingdom,Year 2009-2010,300179,True
+non_product_stock_code,Year 2010-2011,329158,56***40,DOT,DOTCOM POSTAGE,1,2011-09-07 12:02:00,203.73,False,United Kingdom,Year 2010-2011,329158,True
+non_product_stock_code,Year 2010-2011,76529,54***26,POST,POSTAGE,2,2011-01-31 09:51:00,18,True,Germany,Year 2010-2011,76529,True
+non_product_stock_code,Year 2010-2011,199895,55***04,POST,POSTAGE,4,2011-05-22 14:03:00,18,True,Germany,Year 2010-2011,199895,True
+negative_quantity_non_cancellation,Year 2010-2011,487979,57***87,23055,rusty thrown away,-398,2011-11-21 16:28:00,0,False,United Kingdom,Year 2010-2011,487979,True
+negative_quantity_non_cancellation,Year 2009-2010,98861,49***89,84909A,,-4,2010-02-22 11:38:00,0,False,United Kingdom,Year 2009-2010,98861,True
+negative_quantity_non_cancellation,Year 2009-2010,174513,50***92,21955,,-44,2010-04-26 14:37:00,0,False,United Kingdom,Year 2009-2010,174513,True
+negative_quantity_non_cancellation,Year 2009-2010,350806,52***25,22328,,-43,2010-09-22 13:07:00,0,False,United Kingdom,Year 2009-2010,350806,True
+negative_quantity_non_cancellation,Year 2009-2010,317258,52***26,48116,,-16,2010-08-25 12:19:00,0,False,United Kingdom,Year 2009-2010,317258,True
+negative_quantity_non_cancellation,Year 2010-2011,154658,54***35,35915C,damaged,-43,2011-04-13 11:16:00,0,False,United Kingdom,Year 2010-2011,154658,True
+negative_quantity_non_cancellation,Year 2010-2011,148082,54***56,17013D,,-9,2011-04-06 17:11:00,0,False,United Kingdom,Year 2010-2011,148082,True
+negative_quantity_non_cancellation,Year 2009-2010,103974,49***11,17129F,,-120,2010-02-26 10:25:00,0,False,United Kingdom,Year 2009-2010,103974,True
+negative_quantity_non_cancellation,Year 2009-2010,481361,53***82,72801G,,-34,2010-11-23 10:47:00,0,False,United Kingdom,Year 2009-2010,481361,True
+negative_quantity_non_cancellation,Year 2010-2011,271820,56***19,84877A,,-21,2011-07-20 13:30:00,0,False,United Kingdom,Year 2010-2011,271820,True
+negative_quantity_non_cancellation,Year 2010-2011,341599,56***64,23065,,-13,2011-09-14 17:49:00,0,False,United Kingdom,Year 2010-2011,341599,True
+negative_quantity_non_cancellation,Year 2009-2010,206199,50***29,37489B,,-14,2010-05-21 12:14:00,0,False,United Kingdom,Year 2009-2010,206199,True
+negative_quantity_non_cancellation,Year 2010-2011,52096,54***83,84546,,-45,2011-01-10 17:00:00,0,False,United Kingdom,Year 2010-2011,52096,True
+negative_quantity_non_cancellation,Year 2009-2010,142683,50***07,84533B,,-38,2010-03-29 13:03:00,0,False,United Kingdom,Year 2009-2010,142683,True
+negative_quantity_non_cancellation,Year 2009-2010,81075,49***44,21170,,-4,2010-02-04 11:30:00,0,False,United Kingdom,Year 2009-2010,81075,True
+negative_quantity_non_cancellation,Year 2009-2010,108622,49***02,84619,,-3,2010-03-02 15:46:00,0,False,United Kingdom,Year 2009-2010,108622,True
+negative_quantity_non_cancellation,Year 2009-2010,65192,49***13,21406,,-8,2010-01-21 17:02:00,0,False,United Kingdom,Year 2009-2010,65192,True
+negative_quantity_non_cancellation,Year 2010-2011,94767,54***10,84997C,?,-741,2011-02-18 13:54:00,0,False,United Kingdom,Year 2010-2011,94767,True
+negative_quantity_non_cancellation,Year 2009-2010,91967,49***65,21760,,-2,2010-02-16 12:16:00,0,False,United Kingdom,Year 2009-2010,91967,True
+negative_quantity_non_cancellation,Year 2009-2010,108621,49***03,72781,,-25,2010-03-02 15:46:00,0,False,United Kingdom,Year 2009-2010,108621,True
+negative_quantity_non_cancellation,Year 2010-2011,237309,55***51,85130A,,-23,2011-06-23 10:57:00,0,False,United Kingdom,Year 2010-2011,237309,True
+negative_quantity_non_cancellation,Year 2009-2010,221091,51***89,90011B,,-32,2010-06-04 10:04:00,0,False,United Kingdom,Year 2009-2010,221091,True
+negative_quantity_non_cancellation,Year 2010-2011,305628,56***04,37342,,-66,2011-08-18 14:03:00,0,False,United Kingdom,Year 2010-2011,305628,True
+negative_quantity_non_cancellation,Year 2009-2010,145783,50***39,46000P,,-10,2010-03-30 17:52:00,0,False,United Kingdom,Year 2009-2010,145783,True
+negative_quantity_non_cancellation,Year 2009-2010,209056,50***41,35793,,-50,2010-05-24 12:26:00,0,False,United Kingdom,Year 2009-2010,209056,True

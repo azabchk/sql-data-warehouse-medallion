@@ -16,9 +16,12 @@ exact repeats quarantined as probable double-posts, ADR 0008) -- that
 remains a documented decision with a stated revenue sensitivity.
 
 Run after `make real-download`:
-    python3 scripts/audit_quarantine.py
+    python3 scripts/audit_quarantine.py [--csv docs/audit_sample.csv]
+--csv also writes the 100 sampled rows (invoice numbers partially
+masked) so any reviewer can spot-check them against the raw source.
 Exits non-zero if any sampled row fails confirmation.
 """
+import csv
 import random
 import re
 import sys
@@ -204,7 +207,45 @@ def iter_xlsx_rows(path=XLSX_PATH):
                     yield sheet_name, row_number, tuple(cells)
 
 
-def main():
+def mask_invoice(invoice):
+    """Partially mask an invoice number: 581234 -> 58***34."""
+    if len(invoice) <= 4:
+        return invoice[:1] + "***"
+    return invoice[:2] + "***" + invoice[-2:]
+
+
+def write_sample_csv(sampled, path):
+    """Write sampled rows with masked invoice numbers for review."""
+    fields = ["reason", "sheet", "row_number", "invoice_masked",
+              "stock_code", "description", "quantity", "invoice_date",
+              "price", "customer_id_present", "country",
+              "first_sheet", "first_row", "confirmed"]
+    with open(path, "w", newline="", encoding="utf-8") as fh:
+        writer = csv.DictWriter(fh, fieldnames=fields)
+        writer.writeheader()
+        for reason in REASONS:
+            for r in sampled[reason]:
+                key = r["key"]
+                writer.writerow({
+                    "reason": reason, "sheet": r["sheet"],
+                    "row_number": r["row_number"],
+                    "invoice_masked": mask_invoice(key[0]),
+                    "stock_code": key[1], "description": key[2],
+                    "quantity": key[3], "invoice_date": key[4],
+                    "price": key[5],
+                    "customer_id_present": bool(key[6].strip()),
+                    "country": key[7],
+                    "first_sheet": r["first_sheet"],
+                    "first_row": r["first_row"],
+                    "confirmed": confirm(r),
+                })
+
+
+def main(argv=None):
+    argv = sys.argv[1:] if argv is None else argv
+    csv_path = None
+    if "--csv" in argv:
+        csv_path = argv[argv.index("--csv") + 1]
     if not XLSX_PATH.exists():
         raise SystemExit(f"{XLSX_PATH} missing; run make real-download first")
     pools, population, total = audit_rows(iter_xlsx_rows())
@@ -214,6 +255,9 @@ def main():
     print(f"population other reasons: "
           f"{sum(v for k, v in population.items() if k not in REASONS):,}")
     sampled = sample_pools(pools)
+    if csv_path:
+        write_sample_csv(sampled, csv_path)
+        print(f"wrote masked audit sample to {csv_path}")
     print(f"\nScripted independent audit (seed {SEED}, "
           f"{PER_REASON} per sub-reason; not a human manual audit)")
     print(f"{'reason':<40} {'sampled':>8} {'confirmed':>10} {'precision':>10}")

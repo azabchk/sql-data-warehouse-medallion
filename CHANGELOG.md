@@ -1,5 +1,22 @@
 # Changelog
 
+## v2.1.4 — 2026-12-03
+
+Final presentation polish; no pipeline or number changes.
+
+- Limitations now state the honest bound: quarantine precision
+  audited 100/100 (scripted independent audit), recall on real data
+  not fully measurable, mitigated by row-accounting reconciliation
+  and blind tests.
+- Audit sample published: `docs/audit_sample.csv` (100 rows, invoice
+  numbers partially masked, stratified 25/reason, seed 20261203),
+  generated via `audit_quarantine.py --csv`.
+- Visual pack from real outputs only: pipeline-run GIF rendered
+  frame-by-frame from an actual captured run log, committed
+  observability HTML sample, and a real alert JSON payload sample.
+- Header wording precision: revenue matches "to the penny under the
+  warehouse's 2-decimal rounding".
+
 ## v2.1.3 — 2026-12-03
 
 - Scripted independent audit of real-data quarantine

@@ -1,0 +1,8 @@
+{
+  "metrics": {
+    "failures_7d": 0,
+    "reject_rate": 0.0,
+    "freshness_hours": 0.0058
+  },
+  "alerts": []
+}

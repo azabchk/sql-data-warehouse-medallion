@@ -3,7 +3,8 @@
 **A production-shaped PostgreSQL medallion warehouse (bronze → silver →
 gold) proven on real data: 1,067,371 UCI Online Retail II invoice lines
 reconcile to £18,927,399.05 net revenue — independently recomputed
-outside the warehouse to the penny — and a blind defect test went from
+outside the warehouse to the penny under the warehouse's
+2-decimal rounding — and a blind defect test went from
 479/537 (89.2%) to 537/537 detected with 0 false positives after the
 five gaps it exposed were closed.** Every rejected row is quarantined
 with a reason and every load is audited.
@@ -14,6 +15,12 @@ Coverage is measured in CI on every push (`coverage.xml` in the
 `warehouse-reports` artifact of the
 [latest CI run](https://github.com/azabchk/sql-data-warehouse-medallion/actions/workflows/ci.yml))
 — no static badge, so the number can never go stale.
+
+![Real pipeline run](docs/assets/pipeline-run.gif)
+
+*Actual captured output of `./scripts/run_pipeline.sh` (2026-12-03),
+rendered frame-by-frame from the run log — contracts, quality gate,
+and defect report exactly as printed.*
 
 ```mermaid
 flowchart LR
@@ -143,7 +150,8 @@ quantities, future order dates, …).
 - **Orchestration**: optional Airflow DAG (daily schedule, retries,
   backfill params) in `airflow/dags/`; core pipeline needs no Airflow.
 - **Observability**: audit metrics/freshness views + daily HTML/Markdown
-  report (`scripts/observability_report.py`, CI artifact).
+  report (`scripts/observability_report.py`, CI artifact;
+  [committed sample from a real run](docs/assets/observability-report.html)).
 - **Hardening**: non-numeric ids/amounts quarantined instead of
   crashing the load; invalid quantities and future order dates
   quarantined; watermark cannot be poisoned by a future-dated row.
@@ -247,7 +255,17 @@ where deduplication sees both copies. **Alerts:**
 `scripts/alert_check.py` evaluates thresholds over audit metrics
 (load failures, reject rate, staleness) and emits the JSON payload a
 webhook would receive (exit code 2 when alerting); no real webhook is
-wired — that part stays a documented production step.
+wired — that part stays a documented production step. Real payload
+from an actual run against the live warehouse
+([docs/assets/alert-payload.json](docs/assets/alert-payload.json)):
+
+```json
+{
+  "metrics": {"failures_7d": 0, "reject_rate": 0.0,
+              "freshness_hours": 0.0058},
+  "alerts": []
+}
+```
 
 ## Performance (measured, 1M rows)
 
@@ -382,6 +400,11 @@ docker compose down -v                    # tear down
 
 - This is a portfolio project (synthetic demo + real UCI mode) — production-shaped
   (quarantine, audit, reconciliation, CI gates), not a production system.
+- Quarantine precision on real data is audited 100/100 by a scripted
+  independent audit (labelled as such, not a human manual audit);
+  recall on real data is not fully measurable — mitigated by
+  row-accounting reconciliation (bronze = silver + quarantine) and
+  the blind defect tests.
 - Full refresh is the default path; incremental loading is implemented and
   tested for sales only, not for dimensions.
 - SCD Type 2 history bootstraps from the current snapshot (no historical
