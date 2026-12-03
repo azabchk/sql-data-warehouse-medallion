@@ -123,6 +123,36 @@ SCD2-style example from the data itself: StockCode 20685 was sold as
 time on one product, which is why dim_products keeps the modal name
 plus a variant count instead of pretending one name is canonical.
 
+## Independent revenue verification
+
+`scripts/verify_real_revenue.py` recomputes net revenue from the raw
+bronze CSV (`data/real/bronze_invoice_lines.csv`) outside the
+warehouse — Python standard library only (`csv` + `Decimal`), no SQL,
+no pandas — applying the documented silver rules in priority order
+(missing key → invalid typed value → exact duplicate → non-product
+code → negative price → negative-quantity non-cancellation → zero
+quantity; cancellations and missing Customer ID kept).
+
+Result (actual run, 2026-12-03):
+
+| | Rows | GBP |
+|---|---:|---:|
+| Bronze read | 1,067,371 | 19,287,250.57 raw |
+| Quarantine `duplicate_exact_row` | 34,335 | +431,716.87 |
+| Quarantine `non_product_stock_code` | 5,801 | −71,865.37 |
+| Quarantine `negative_quantity_non_cancellation` | 3,391 | 0.00 |
+| Kept (silver) | 1,023,844 | — |
+| Independent net, exact Decimal | | **18,927,399.07** |
+| Independent net, price rounded to 2dp | | **18,927,399.05** |
+| Warehouse gold net | | **18,927,399.05** |
+
+The £0.02 difference between the exact-Decimal total and the
+warehouse is fully explained: 18 source rows are priced at £0.001
+(sub-penny), and silver stores `price NUMERIC(12,2)`, rounding them
+to £0.00. Under the warehouse's documented 2-decimal price semantics
+the independent recomputation agrees **to the penny**. Row counts
+also match exactly (bronze, silver, and every quarantine reason).
+
 ## Known limitations
 
 - One retailer, 2009–2011: patterns (wholesale gift-ware, UK-heavy —

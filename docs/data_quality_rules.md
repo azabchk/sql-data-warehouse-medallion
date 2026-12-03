@@ -18,5 +18,5 @@ rule that fixes it:
 | 11 | Orphan sales (missing customer or product) | Quarantined with reason (`orphan_customer` / `orphan_product`) |
 | 12 | Stale product `end_date` | Recomputed with `LEAD(start_date) - 1 day` |
 
-Verification: 20 SQL quality checks in `sql/quality/quality_checks.sql`
+Verification: 25 SQL quality checks in `sql/quality/quality_checks.sql`
 plus pytest integration tests in `tests/test_warehouse.py`.

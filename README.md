@@ -93,17 +93,24 @@ as-is they would have inflated gold revenue by **0.99%** — the
 quarantine is what stands between the source files and a wrong number
 in a report.
 
-## Holdout blind test (v2)
+## Blind test (holdout, v2 → v2.1)
 
 The table above measures defects designed together with the checks.
 [docs/holdout_evaluation.md](docs/holdout_evaluation.md) is the honest
 counterweight: a separately seeded dataset with defect types the
 original manifest never contained (non-numeric ids, invalid
-quantities, future order dates, …). Before-fix result: **479/537
-detected (89.2% recall), 0 false positives**. The 58 misses
-are five documented gaps (ship-before-order, duplicate emails, zero
-prices, unknown categories, future created dates) — reported, not
-hidden. CI runs this evaluation as a gate.
+quantities, future order dates, …).
+
+- **Before (v2.0): 479/537 detected (89.2% recall), 0 false
+  positives.** The 58 misses were five documented gaps
+  (ship-before-order, duplicate emails, zero prices, unknown
+  categories, future created dates) — reported, not hidden.
+- **After (v2.1): the five gaps were closed** (5 new quarantine
+  rules + 5 new quality checks, 25 total) and re-measured on a
+  **fresh seed: 537/537 detected, 0 false positives.**
+- Honest scope: the defect *types* were known when fixing; the
+  fresh-seed *data* was not. This is not a claim about defect types
+  nobody has thought of yet. CI runs this evaluation as a gate.
 
 ## What's new in v2
 
@@ -160,6 +167,70 @@ make real-run        # bronze -> silver (2 incremental batches) -> gold
 No ground truth exists on real data, so no detection-rate claim —
 issues found by type, cleaning decisions with monetary impact, and
 limitations are in [docs/real_data.md](docs/real_data.md).
+
+**Quarantine analysis (real data)** — one reason per row, value =
+`quantity × price`, i.e. what the row would have done to revenue if
+loaded as-is:
+
+| Reason | Rows | Value (GBP) |
+|---|---:|---:|
+| `duplicate_exact_row` (incl. Excel sheet overlap) | 34,335 | +431,716.87 |
+| `non_product_stock_code` (postage, fees, adjustments, vouchers…) | 5,801 | −71,865.37 |
+| `negative_quantity_non_cancellation` (stock adjustments, priced 0) | 3,391 | 0.00 |
+| **Total quarantined** | **43,527** | **+359,851.50** |
+
+**Money equation** — every pound accounted for, two ways:
+
+```text
+Gross sales (fact_sales)          £19,643,861.62
+− Returns (fact_returns)          −   £716,462.57
+= Net revenue                     £18,927,399.05
+
+Raw bronze total                  £19,287,250.57
+− Quarantined duplicates          −   £431,716.87
+− Quarantined non-product codes   −  (−£71,865.37)   (removing a negative adds back)
+− Quarantined negative-qty adj.   −        £0.00
+− Sub-penny price rounding        −        £0.02   (18 rows priced £0.001; silver stores NUMERIC(12,2))
+= Net revenue                     £18,927,399.05
+```
+
+Independently verified outside the warehouse:
+`scripts/verify_real_revenue.py` recomputes net revenue from the raw
+bronze CSV with only the Python standard library (csv + Decimal, no
+SQL) and agrees to the penny under the warehouse's 2-decimal price
+rounding (exact-Decimal total £18,927,399.07; the £0.02 gap is the
+sub-penny prices above). See
+[docs/real_data.md](docs/real_data.md#independent-revenue-verification).
+
+**Incremental real loading:** silver loads in two invoice-date
+watermark batches (502,938 read → 491,479 loaded; then 564,433 read →
+532,365 loaded), so the Excel sheet overlap falls inside one batch
+where deduplication sees both copies. **Alerts:**
+`scripts/alert_check.py` evaluates thresholds over audit metrics
+(load failures, reject rate, staleness) and emits the JSON payload a
+webhook would receive (exit code 2 when alerting); no real webhook is
+wired — that part stays a documented production step.
+
+## Performance (measured, 1M rows)
+
+Synthetic scale benchmark (`scripts/benchmark_scale.py`, scratch DB,
+demo untouched): 1,000,000 sales rows + 50,000 customers loaded end
+to end in **81.9 s** — bronze 6.3 s, silver 72.8 s, gold 1.7 s.
+Median `EXPLAIN ANALYZE`, before/after indexes on
+`silver.crm_sales (customer_id, order_date)`, `(order_date)`,
+`(product_key)`:
+
+| Query | Before | After |
+|---|---:|---:|
+| Monthly revenue | 1,466 ms | **468 ms** |
+| Customer history lookup | 67 ms | **0.04 ms** |
+| Top products | 1,037 ms | 1,051 ms (seq-scan bound, stated honestly) |
+| Country revenue | 1,373 ms | 1,381 ms (seq-scan bound) |
+
+Real data (1,067,371 UCI lines): full pipeline ~27 s; silver
+incremental batches 9.1 s + 10.0–11.8 s per audit log. Full method,
+environment and the partitioning decision (evaluated, rejected with
+numbers) in [docs/benchmarks.md](docs/benchmarks.md).
 
 ## How it works
 
@@ -225,6 +296,18 @@ Docs: [data catalog](docs/data_catalog.md) ·
 | gold.fact_sales | 5,000 |
 | gold.dim_customers_history (current) | 1,000 |
 
+UCI real data (database `warehouse_real`, separate from synthetic):
+
+| Table | Rows |
+|---|---:|
+| bronze.invoice_lines | 1,067,371 |
+| silver.invoice_lines | 1,023,844 |
+| quarantine.rejected_rows (real) | 43,527 |
+| gold.dim_customers (excl. Unknown/Guest −1) | 5,876 |
+| gold.dim_products | 4,972 |
+| gold.fact_sales | 1,005,929 |
+| gold.fact_returns | 17,915 |
+
 Optional commands:
 
 ```bash
@@ -235,7 +318,7 @@ python3 scripts/validate_contracts.py     # schema-drift gate
 python3 scripts/holdout_evaluation.py     # blind holdout defect test
 python3 scripts/benchmark_scale.py        # 1M-row scale benchmark
 python3 scripts/observability_report.py   # HTML + Markdown report
-pytest -q                                 # tests (31)
+pytest -q                                 # tests (41)
 docker compose --profile airflow up airflow  # optional orchestration UI
 docker compose down -v                    # tear down
 ```
@@ -259,7 +342,7 @@ docker compose down -v                    # tear down
 
 ## Known limitations
 
-- This is a portfolio project with synthetic data — production-shaped
+- This is a portfolio project (synthetic demo + real UCI mode) — production-shaped
   (quarantine, audit, reconciliation, CI gates), not a production system.
 - Full refresh is the default path; incremental loading is implemented and
   tested for sales only, not for dimensions.
@@ -268,8 +351,10 @@ docker compose down -v                    # tear down
 - Gold dimensions/fact are views over silver, not materialized tables;
   fine at this scale, a deliberate simplicity trade-off.
 - Orchestration is a shell script + CI by default; an Airflow DAG is
-  provided (optional Compose profile) but alerting and secrets
-  management are out of scope. Docker credentials are local-dev
+  provided (optional Compose profile); alert *logic* exists
+  (`scripts/alert_check.py`, JSON payload + exit code) but no real
+  webhook/on-call wiring, and secrets management is out of scope.
+  Docker credentials are local-dev
   defaults only (see `.env.example`).
 - The five holdout gaps found in v2.0 (89.2% blind recall) were
   closed in v2.1 and re-measured on a fresh seed: 537/537, 0 false
@@ -292,7 +377,7 @@ docker compose down -v                    # tear down
    compose credential defaults anywhere near real data.
 2. Incremental dimensions + CDC instead of full-refresh silver;
    materialized gold with partitioning once volume justifies it.
-3. Real alerting webhook + on-call runbook; data contracts enforced
+3. Wire the alert payload to a real webhook + on-call runbook; data contracts enforced
    at the producer, not just validated at ingest.
    Cloud equivalents are mapped in [docs/cloud-mapping.md](docs/cloud-mapping.md);
    all headline numbers are indexed in [docs/evidence-pack.md](docs/evidence-pack.md).

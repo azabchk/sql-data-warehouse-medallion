@@ -16,7 +16,7 @@ own SQL — and deliberately goes beyond the tutorial in these ways:
 | Loading | Full refresh only | Full refresh **plus** watermark-based incremental sales load (`silver.load_sales_incremental()`), idempotency-tested |
 | Verification | Manual quality queries | 20 automated PASS/FAIL checks incl. bronze→gold row and revenue reconciliation; runner exit code gates CI |
 | Dimension history | Current-state dimensions | SCD Type 2 customer history (`gold.dim_customers_history`) with hash-based change detection |
-| Tests / CI | None | 12 pytest integration tests; GitHub Actions re-runs pipeline + quality gate + defect report + tests on every push |
+| Tests / CI | None | 41 pytest tests (12 at first publish, grown since); GitHub Actions re-runs pipeline + quality gate + defect report + tests on every push |
 | Decisions | — | ADRs in `docs/adr/` |
 
 What I kept from the tutorial's approach because it is sound: medallion

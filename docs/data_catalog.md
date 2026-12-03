@@ -136,3 +136,24 @@ erDiagram
 
 Demo tables: owner = platform, freshness = per pipeline run,
 grain as listed above.
+
+## Real-data counts, attribution, missing-customer handling
+
+Actual row counts from the full UCI run (2026-12-03):
+`bronze.invoice_lines` 1,067,371 · `silver.invoice_lines` 1,023,844 ·
+`quarantine.rejected_rows` 43,527 · `gold.dim_customers` 5,876
+(+ Unknown/Guest member −1) · `gold.dim_products` 4,972 ·
+`gold.fact_sales` 1,005,929 · `gold.fact_returns` 17,915.
+Freshness: source is a static 2009–2011 extract; SLA is the row
+accounting invariant bronze = silver + quarantine, asserted by the
+runner. Grain: one row per invoice line in bronze/silver/facts.
+
+Attribution: Chen, D. (2012). *Online Retail II* [Dataset]. UCI
+Machine Learning Repository. https://doi.org/10.24432/C5CG6D —
+licensed CC BY 4.0; raw data downloaded by script, never committed.
+
+Missing-customer handling: 229,600 silver lines (22.4%) have no
+Customer ID. They are **kept**, mapped to the Unknown/Guest dimension
+member (key −1), preserving £2,568,806.36 net revenue and FK
+integrity; customer-level analysis covers identified customers only
+(ADR 0005). They are not quarantined and not silently dropped.

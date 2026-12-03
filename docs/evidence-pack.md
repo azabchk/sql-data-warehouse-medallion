@@ -13,6 +13,8 @@ detection-rate claim is made for it.
 | Real: 1,067,371 bronze = 1,023,844 silver + 43,527 quarantine | `scripts/run_real_pipeline.py` asserts row accounting; `docs/real_data.md` |
 | Real net revenue £18,927,399.05 reconciled bronze→gold | `docs/real_data.md` before/after; monthly analytics sum to same total |
 | CI green | GitHub Actions badge in README; real pipeline also in `.github/workflows/real-data.yml` (manual/weekly) |
+| Real net revenue independently recomputed outside warehouse (stdlib csv+Decimal) | `scripts/verify_real_revenue.py`; £18,927,399.05 to the penny at 2dp price rounding, £0.02 sub-penny gap explained in `docs/real_data.md` |
+| Clean reproduction from fresh clone of public repo | 2026-12-03, same laptop: `git clone` → `./scripts/run_pipeline.sh` in 44.9 s, 25/25 checks, 414/414 defects, revenue 32,506,939.38 (container name/port overridden via compose override because the original stack was running on the same machine; real mode not re-run in clone — raw UCI file is gitignored and already verified in place) |
 | Catalog completeness | `scripts/validate_catalog.py` gate in CI |
 
 Pending (needs Ahmed / time, not faked): walkthrough video, LinkedIn

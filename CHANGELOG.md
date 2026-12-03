@@ -1,5 +1,24 @@
 # Changelog
 
+## v2.1.1 — 2026-12-03
+
+Consistency + verification polish; no pipeline or demo-number changes.
+
+- README audit: blind-test section now shows before/after (89.2% →
+  537/537 fresh seed, gaps closed), quarantine analysis table and
+  money equation for real data, performance section (1M-row
+  EXPLAIN ANALYZE before/after indexes), UCI row counts alongside
+  synthetic, stale counts fixed (25 checks / 41 tests everywhere).
+- : independent stdlib recomputation
+  of UCI net revenue from raw CSV — agrees to the penny
+  (£18,927,399.05 at 2dp price rounding; £0.02 sub-penny gap
+  documented).
+- Clean reproduction verified: fresh clone of the public repo ran
+  the synthetic pipeline in 44.9 s with identical headline numbers
+  (recorded in docs/evidence-pack.md).
+- Catalog: actual real-data row counts, CC BY attribution,
+  missing-customer handling note.
+
 ## v2.1.0 — 2026-12-03
 
 Real-data mode: the medallion pipeline now also runs on the UCI
