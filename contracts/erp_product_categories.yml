@@ -1,0 +1,23 @@
+# Data contract: ERP product categories extract.
+source: erp_product_categories
+file: datasets/source_erp/product_categories.csv
+owner: erp
+columns:
+  - name: category_id
+    type: string
+    required: true
+    nullable: false
+  - name: category
+    type: string
+    required: true
+    nullable: false
+    accepted_values: ["Bikes", "Components", "Clothing", "Accessories"]
+  - name: subcategory
+    type: string
+    required: true
+    nullable: false
+  - name: maintenance_required
+    type: string
+    required: true
+    nullable: false
+    accepted_values: ["Yes", "No"]

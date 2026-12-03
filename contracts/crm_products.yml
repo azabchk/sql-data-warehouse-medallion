@@ -1,0 +1,38 @@
+# Data contract: CRM products extract.
+source: crm_products
+file: datasets/source_crm/products.csv
+owner: crm
+columns:
+  - name: product_id
+    type: integer
+    required: true
+    nullable: false
+  - name: product_key
+    type: string
+    required: true
+    nullable: false
+  - name: product_name
+    type: string
+    required: true
+    nullable: false
+  - name: category_id
+    type: string
+    required: true
+    nullable: false
+  - name: cost
+    type: decimal
+    required: true
+    nullable: true        # negative costs exist; clamped to 0 in silver
+  - name: product_line
+    type: string
+    required: true
+    nullable: true
+    accepted_values: ["R", "M", "T", "S", "Road", "Mountain", ""]
+  - name: start_date
+    type: date_yyyymmdd
+    required: true
+    nullable: false
+  - name: end_date
+    type: date_yyyymmdd
+    required: true
+    nullable: true

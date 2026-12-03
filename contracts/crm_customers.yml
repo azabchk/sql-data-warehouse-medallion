@@ -1,0 +1,38 @@
+# Data contract: CRM customers extract.
+# Enforced by scripts/validate_contracts.py before the bronze load.
+# "accepted_values" lists the raw source variants (including dirty ones);
+# silver standardizes them (e.g. gender M/m/Male -> Male).
+source: crm_customers
+file: datasets/source_crm/customers.csv
+owner: crm
+columns:
+  - name: customer_id
+    type: integer
+    required: true
+    nullable: true        # null ids exist in source; quarantined in silver
+  - name: first_name
+    type: string
+    required: true
+    nullable: false
+  - name: last_name
+    type: string
+    required: true
+    nullable: false
+  - name: email
+    type: string
+    required: true
+    nullable: true
+  - name: gender
+    type: string
+    required: true
+    nullable: true
+    accepted_values: ["M", "F", "Male", "Female", "m", "f", ""]
+  - name: marital_status
+    type: string
+    required: true
+    nullable: true
+    accepted_values: ["S", "M", "Single", "Married", ""]
+  - name: created_date
+    type: date_yyyymmdd
+    required: true
+    nullable: false

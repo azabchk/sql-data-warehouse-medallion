@@ -22,12 +22,22 @@ run_sql() {
     psql -v ON_ERROR_STOP=1 -U warehouse -d warehouse -f "$1"
 }
 
+echo ">> Data contracts (schema-drift gate)"
+if python3 -c "import yaml" 2>/dev/null; then
+  python3 scripts/validate_contracts.py
+else
+  echo "NOTE: PyYAML not found on host; skipping contract validation."
+  echo "Install requirements-dev.txt to enable it locally."
+fi
+
 run_sql sql/00_init_schemas.sql
 run_sql sql/bronze/01_ddl_bronze.sql
 run_sql sql/bronze/02_load_bronze.sql
 run_sql sql/silver/01_ddl_silver.sql
 run_sql sql/silver/02_load_silver.sql
+run_sql sql/silver/03_backfill.sql
 run_sql sql/gold/01_ddl_gold.sql
+run_sql sql/observability/01_observability_views.sql
 
 echo ">> Row counts"
 docker compose exec -T warehouse psql -U warehouse -d warehouse -c "

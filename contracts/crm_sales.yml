@@ -1,0 +1,43 @@
+# Data contract: CRM sales extract.
+# Calendar-invalid dates (e.g. 20231345) match the YYYYMMDD shape and pass
+# this contract; silver.parse_yyyymmdd() nulls them and they are counted.
+source: crm_sales
+file: datasets/source_crm/sales.csv
+owner: crm
+columns:
+  - name: order_number
+    type: string
+    required: true
+    nullable: false
+  - name: product_key
+    type: string
+    required: true
+    nullable: false
+  - name: customer_id
+    type: integer
+    required: true
+    nullable: false
+  - name: order_date
+    type: date_yyyymmdd
+    required: true
+    nullable: true
+  - name: ship_date
+    type: date_yyyymmdd
+    required: true
+    nullable: true
+  - name: due_date
+    type: date_yyyymmdd
+    required: true
+    nullable: true
+  - name: sales_amount
+    type: decimal
+    required: true
+    nullable: true        # null/inconsistent amounts recomputed in silver
+  - name: quantity
+    type: integer
+    required: true
+    nullable: false
+  - name: price
+    type: decimal
+    required: true
+    nullable: false

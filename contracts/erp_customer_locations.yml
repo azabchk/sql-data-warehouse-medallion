@@ -1,0 +1,16 @@
+# Data contract: ERP customer locations extract.
+source: erp_customer_locations
+file: datasets/source_erp/customer_locations.csv
+owner: erp
+columns:
+  - name: customer_id
+    type: integer
+    required: true
+    nullable: false
+  - name: country
+    type: string
+    required: true
+    nullable: true
+    accepted_values: ["DE", "Germany", "US", "USA", "United States",
+                      "EG", "Egypt", "UZ", "Uzbekistan", "FR", "France",
+                      "UK", "United Kingdom", ""]
