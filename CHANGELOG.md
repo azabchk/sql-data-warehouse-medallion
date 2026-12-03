@@ -1,5 +1,19 @@
 # Changelog
 
+## v2.1.3 — 2026-12-03
+
+- Scripted independent audit of real-data quarantine
+  (`scripts/audit_quarantine.py`, explicitly not a human manual
+  audit): parses the raw UCI workbook with stdlib only, re-derives
+  all quarantine decisions, balanced seeded sample of 100 quarantined
+  rows (25 per sub-reason) re-checked against the raw source —
+  100/100 confirmed, population counts reproduced exactly. Table and
+  scope caveats in `docs/real_data.md`; summary in README.
+- £0.02 sub-penny explanation restated next to the README money
+  equation; clean-reproduction 44.9 s clarified to exclude the UCI
+  download (synthetic pipeline only).
+- Tests: 43 passed (2 new audit classifier/sampler tests).
+
 ## v2.1.2 — 2026-12-03
 
 Presentation + duplicate-decision audit; no pipeline or number changes.

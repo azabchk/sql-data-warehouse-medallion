@@ -163,6 +163,38 @@ to £0.00. Under the warehouse's documented 2-decimal price semantics
 the independent recomputation agrees **to the penny**. Row counts
 also match exactly (bronze, silver, and every quarantine reason).
 
+## Scripted independent audit of quarantine
+
+Not a human manual audit — a scripted one, labelled as such.
+`scripts/audit_quarantine.py` is a second, independent implementation:
+it parses the raw UCI workbook (`online_retail_II.xlsx`) directly with
+only the Python standard library (zipfile + XML; no openpyxl, no
+warehouse, no bronze CSV), re-derives the quarantine classification
+from scratch, draws a balanced seeded sample (seed 20261203) of 100
+quarantined rows — 25 per sub-reason — and re-checks each sampled row
+against its predicate and, for duplicates, against the located first
+occurrence in the raw sheets.
+
+Result (actual run, 2026-12-03; raw rows read 1,067,371, population
+counts reproduced exactly, other reasons 0):
+
+| Reason | Population | Sampled | Confirmed | Precision |
+|---|---:|---:|---:|---:|
+| `duplicate_cross_sheet` | 22,523 | 25 | 25 | 100% |
+| `duplicate_within_sheet` | 11,812 | 25 | 25 | 100% |
+| `non_product_stock_code` | 5,801 | 25 | 25 | 100% |
+| `negative_quantity_non_cancellation` | 3,391 | 25 | 25 | 100% |
+| **Total** | **43,527** | **100** | **100** | **100%** |
+
+Scope, honestly: this proves the documented rules were applied to the
+raw source exactly as written (rule-application precision). It does
+not prove each rule is the business-correct judgement — e.g.
+within-sheet exact repeats quarantined as probable double-posts
+remains the ADR 0008 decision, with its +0.28% revenue sensitivity
+stated. Runtime ~2m11s (stdlib XML parsing of the 46 MB workbook);
+CI does not download the dataset, so the audit runs locally after
+`make real-download` and its classifier/sampler are unit-tested in CI.
+
 ## Known limitations
 
 - One retailer, 2009–2011: patterns (wholesale gift-ware, UK-heavy —

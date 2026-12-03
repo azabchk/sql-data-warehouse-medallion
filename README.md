@@ -52,7 +52,7 @@ flowchart LR
 | Holdout blind test (fresh seed) | **537 / 537 detected, 0 false positives** (before-fix 479/537 = 89.2%) |
 | Scale benchmark | **1M sales rows** loaded end to end ([docs/benchmarks.md](docs/benchmarks.md)) |
 | Data-quality checks | **25 / 25 PASS** |
-| pytest tests | **41 / 41 PASS** |
+| pytest tests | **43 / 43 PASS** |
 | Synthetic demo gold customers / products / sales | 1,000 / 120 / 5,000 |
 | Synthetic gold revenue (reconciled bronze → gold) | 32,506,939.38 |
 | Injected defects detected (design test — defects and checks designed together) | 414 / 414 |
@@ -224,6 +224,21 @@ SQL) and agrees to the penny under the warehouse's 2-decimal price
 rounding (exact-Decimal total £18,927,399.07; the £0.02 gap is the
 sub-penny prices above). See
 [docs/real_data.md](docs/real_data.md#independent-revenue-verification).
+(The £0.02 is exactly the 18 sub-penny £0.001 rows above: exact-Decimal
+net £18,927,399.07 vs warehouse 2dp net £18,927,399.05.)
+
+**Scripted independent audit of quarantine** (`scripts/audit_quarantine.py`,
+not a human manual audit): a second implementation parses the raw UCI
+workbook directly (stdlib zip/XML — no warehouse, no bronze CSV),
+re-derives every quarantine decision, and re-checks a balanced seeded
+sample of 100 quarantined rows, 25 per sub-reason. Result:
+**100/100 confirmed (100% precision)** — 25/25 cross-sheet duplicates,
+25/25 within-sheet duplicates, 25/25 non-product codes, 25/25
+negative-quantity adjustments; population counts reproduced exactly
+(22,523 / 11,812 / 5,801 / 3,391). This proves the rules were applied
+to the raw source as documented; whether each rule is the right
+business judgement stays a documented decision (ADR 0008). Details in
+[docs/real_data.md](docs/real_data.md#scripted-independent-audit-of-quarantine).
 
 **Incremental real loading:** silver loads in two invoice-date
 watermark batches (502,938 read → 491,479 loaded; then 564,433 read →
@@ -341,7 +356,7 @@ python3 scripts/validate_contracts.py     # schema-drift gate
 python3 scripts/holdout_evaluation.py     # blind holdout defect test
 python3 scripts/benchmark_scale.py        # 1M-row scale benchmark
 python3 scripts/observability_report.py   # HTML + Markdown report
-pytest -q                                 # tests (41)
+pytest -q                                 # tests (43)
 docker compose --profile airflow up airflow  # optional orchestration UI
 docker compose down -v                    # tear down
 ```
@@ -421,7 +436,7 @@ docker compose down -v                    # tear down
 │   └── observability/   # metrics + freshness views
 ├── airflow/dags/        # optional Airflow DAG (schedule/retries/backfill)
 ├── scripts/             # generator, gates, holdout, benchmark, reports
-├── tests/               # pytest tests (41)
+├── tests/               # pytest tests (43)
 ├── docs/                # catalog, lineage, analytics, benchmarks, runbook, ADRs
 ├── docker-compose.yml   # warehouse + optional airflow profile
 └── .github/workflows/   # CI: lint + contracts + pipeline + gates + tests
