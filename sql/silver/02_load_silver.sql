@@ -19,6 +19,29 @@ EXCEPTION WHEN OTHERS THEN
 END;
 $$;
 
+-- Safe numeric parsers (v2): a non-numeric value such as 'ABC' in an id or
+-- amount column becomes NULL (and the row is quarantined or corrected by
+-- the rules below) instead of aborting the whole load with a cast error.
+-- SQL-language (not plpgsql) so the planner can inline these in bulk
+-- loads; the digit cap keeps the cast overflow-safe.
+CREATE OR REPLACE FUNCTION silver.parse_integer(p_value TEXT)
+RETURNS INTEGER
+LANGUAGE sql
+IMMUTABLE
+AS $$
+    SELECT CASE WHEN btrim(p_value) ~ '^-?[0-9]{1,9}$'
+                THEN btrim(p_value)::INTEGER END
+$$;
+
+CREATE OR REPLACE FUNCTION silver.parse_numeric(p_value TEXT)
+RETURNS NUMERIC
+LANGUAGE sql
+IMMUTABLE
+AS $$
+    SELECT CASE WHEN btrim(p_value) ~ '^-?[0-9]+(\.[0-9]+)?$'
+                THEN btrim(p_value)::NUMERIC END
+$$;
+
 CREATE OR REPLACE PROCEDURE silver.load_silver()
 LANGUAGE plpgsql
 AS $$
@@ -43,17 +66,22 @@ BEGIN
     FROM bronze.crm_customers c
     WHERE NULLIF(btrim(c.customer_id), '') IS NULL;
     INSERT INTO quarantine.rejected_rows (source_table, business_key, reason, payload)
+    SELECT 'bronze.crm_customers', c.customer_id, 'invalid_customer_id', to_jsonb(c)
+    FROM bronze.crm_customers c
+    WHERE NULLIF(btrim(c.customer_id), '') IS NOT NULL
+      AND silver.parse_integer(c.customer_id) IS NULL;
+    INSERT INTO quarantine.rejected_rows (source_table, business_key, reason, payload)
     SELECT 'bronze.crm_customers', customer_id, 'duplicate_customer_id', payload
     FROM (SELECT c.customer_id, to_jsonb(c) AS payload,
-                 ROW_NUMBER() OVER (PARTITION BY NULLIF(btrim(c.customer_id), '')
+                 row_number() OVER (PARTITION BY silver.parse_integer(c.customer_id)
                      ORDER BY silver.parse_yyyymmdd(c.created_date) DESC NULLS LAST) AS rn
           FROM bronze.crm_customers c
-          WHERE NULLIF(btrim(c.customer_id), '') IS NOT NULL) d
+          WHERE silver.parse_integer(c.customer_id) IS NOT NULL) d
     WHERE rn > 1;
     INSERT INTO silver.crm_customers
     SELECT customer_id, first_name, last_name, email, gender, marital_status, created_date
     FROM (
-        SELECT NULLIF(btrim(customer_id), '')::INTEGER AS customer_id,
+        SELECT silver.parse_integer(customer_id) AS customer_id,
             initcap(btrim(first_name)) AS first_name,
             initcap(btrim(last_name)) AS last_name,
             lower(btrim(email)) AS email,
@@ -66,10 +94,10 @@ BEGIN
                 WHEN 'M' THEN 'Married' WHEN 'MARRIED' THEN 'Married'
                 ELSE 'Unknown' END AS marital_status,
             silver.parse_yyyymmdd(created_date) AS created_date,
-            ROW_NUMBER() OVER (PARTITION BY NULLIF(btrim(customer_id), '')
+            row_number() OVER (PARTITION BY silver.parse_integer(customer_id)
                 ORDER BY silver.parse_yyyymmdd(created_date) DESC NULLS LAST) AS rn
         FROM bronze.crm_customers
-        WHERE NULLIF(btrim(customer_id), '') IS NOT NULL
+        WHERE silver.parse_integer(customer_id) IS NOT NULL
     ) deduped WHERE rn = 1;
     GET DIAGNOSTICS v_loaded = ROW_COUNT;
     SELECT count(*) INTO v_rejected FROM quarantine.rejected_rows
@@ -84,35 +112,40 @@ BEGIN
     v_start := clock_timestamp();
     SELECT count(*) INTO v_read FROM bronze.crm_products;
     INSERT INTO quarantine.rejected_rows (source_table, business_key, reason, payload)
+    SELECT 'bronze.crm_products', p.product_id, 'invalid_product_id', to_jsonb(p)
+    FROM bronze.crm_products p
+    WHERE NULLIF(btrim(p.product_id), '') IS NOT NULL
+      AND silver.parse_integer(p.product_id) IS NULL;
+    INSERT INTO quarantine.rejected_rows (source_table, business_key, reason, payload)
     SELECT 'bronze.crm_products', product_id, 'duplicate_product_id', payload
     FROM (SELECT p.product_id, to_jsonb(p) AS payload,
-                 ROW_NUMBER() OVER (PARTITION BY NULLIF(btrim(p.product_id), '')
+                 row_number() OVER (PARTITION BY silver.parse_integer(p.product_id)
                      ORDER BY silver.parse_yyyymmdd(p.start_date) DESC NULLS LAST) AS rn
           FROM bronze.crm_products p
-          WHERE NULLIF(btrim(p.product_id), '') IS NOT NULL) d
+          WHERE silver.parse_integer(p.product_id) IS NOT NULL) d
     WHERE rn > 1;
     INSERT INTO silver.crm_products
     SELECT product_id, product_key, product_name, category_id, cost, product_line,
            start_date,
-           (LEAD(start_date) OVER (PARTITION BY product_key ORDER BY start_date)
+           (lead(start_date) OVER (PARTITION BY product_key ORDER BY start_date)
             - INTERVAL '1 day')::DATE
     FROM (
-        SELECT NULLIF(btrim(product_id), '')::INTEGER AS product_id,
+        SELECT silver.parse_integer(product_id) AS product_id,
             btrim(product_key) AS product_key,
             initcap(btrim(product_name)) AS product_name,
             btrim(category_id) AS category_id,
-            CASE WHEN NULLIF(btrim(cost), '')::NUMERIC < 0 THEN 0
-                 ELSE coalesce(NULLIF(btrim(cost), '')::NUMERIC, 0) END AS cost,
+            CASE WHEN silver.parse_numeric(cost) < 0 THEN 0
+                 ELSE coalesce(silver.parse_numeric(cost), 0) END AS cost,
             CASE upper(btrim(coalesce(product_line, '')))
                 WHEN 'R' THEN 'Road' WHEN 'ROAD' THEN 'Road'
                 WHEN 'M' THEN 'Mountain' WHEN 'MOUNTAIN' THEN 'Mountain'
                 WHEN 'T' THEN 'Touring' WHEN 'TOURING' THEN 'Touring'
                 ELSE 'Other' END AS product_line,
             silver.parse_yyyymmdd(start_date) AS start_date,
-            ROW_NUMBER() OVER (PARTITION BY NULLIF(btrim(product_id), '')
+            row_number() OVER (PARTITION BY silver.parse_integer(product_id)
                 ORDER BY silver.parse_yyyymmdd(start_date) DESC NULLS LAST) AS rn
         FROM bronze.crm_products
-        WHERE NULLIF(btrim(product_id), '') IS NOT NULL
+        WHERE silver.parse_integer(product_id) IS NOT NULL
     ) deduped WHERE rn = 1;
     GET DIAGNOSTICS v_loaded = ROW_COUNT;
     SELECT count(*) INTO v_rejected FROM quarantine.rejected_rows
@@ -129,50 +162,65 @@ BEGIN
     INSERT INTO quarantine.rejected_rows (source_table, business_key, reason, payload)
     SELECT 'bronze.crm_sales', order_number, 'duplicate_order_line', payload
     FROM (SELECT s.order_number, to_jsonb(s) AS payload,
-                 ROW_NUMBER() OVER (PARTITION BY btrim(s.order_number), btrim(s.product_key)
+                 row_number() OVER (PARTITION BY btrim(s.order_number), btrim(s.product_key)
                      ORDER BY s.customer_id) AS rn
           FROM bronze.crm_sales s) d
     WHERE rn > 1;
+    -- Reject precedence (each refused row is quarantined exactly once, so
+    -- bronze - quarantine = gold keeps holding): duplicate_order_line,
+    -- then orphan_customer, orphan_product, invalid_quantity,
+    -- future_order_date. Orphan/quantity/date checks run on the deduped
+    -- (rn = 1) rows only.
     INSERT INTO quarantine.rejected_rows (source_table, business_key, reason, payload)
-    SELECT 'bronze.crm_sales', s.order_number, 'orphan_customer', to_jsonb(s)
-    FROM bronze.crm_sales s
-    WHERE NOT EXISTS (SELECT 1 FROM silver.crm_customers c
-                      WHERE c.customer_id = NULLIF(btrim(s.customer_id), '')::INTEGER);
-    INSERT INTO quarantine.rejected_rows (source_table, business_key, reason, payload)
-    SELECT 'bronze.crm_sales', s.order_number, 'orphan_product', to_jsonb(s)
-    FROM bronze.crm_sales s
-    WHERE EXISTS (SELECT 1 FROM silver.crm_customers c
-                  WHERE c.customer_id = NULLIF(btrim(s.customer_id), '')::INTEGER)
-      AND NOT EXISTS (SELECT 1 FROM silver.crm_products p
-                      WHERE p.product_key = btrim(s.product_key));
+    SELECT 'bronze.crm_sales', d.order_number, d.reason, d.payload
+    FROM (SELECT s.order_number, to_jsonb(s) AS payload,
+                 CASE
+                     WHEN NOT EXISTS (SELECT 1 FROM silver.crm_customers c
+                             WHERE c.customer_id = silver.parse_integer(s.customer_id))
+                         THEN 'orphan_customer'
+                     WHEN NOT EXISTS (SELECT 1 FROM silver.crm_products p
+                             WHERE p.product_key = btrim(s.product_key))
+                         THEN 'orphan_product'
+                     WHEN coalesce(silver.parse_integer(s.quantity), 0) <= 0
+                         THEN 'invalid_quantity'
+                     WHEN silver.parse_yyyymmdd(s.order_date) > current_date
+                         THEN 'future_order_date'
+                 END AS reason,
+                 row_number() OVER (PARTITION BY btrim(s.order_number),
+                     btrim(s.product_key) ORDER BY s.customer_id) AS rn
+          FROM bronze.crm_sales s) d
+    WHERE d.rn = 1 AND d.reason IS NOT NULL;
     INSERT INTO silver.crm_sales
     SELECT order_number, product_key, customer_id, order_date, ship_date,
            due_date, sales_amount, quantity, price
     FROM (
         SELECT btrim(s.order_number) AS order_number,
             btrim(s.product_key) AS product_key,
-            NULLIF(btrim(s.customer_id), '')::INTEGER AS customer_id,
+            silver.parse_integer(s.customer_id) AS customer_id,
             silver.parse_yyyymmdd(s.order_date) AS order_date,
             silver.parse_yyyymmdd(s.ship_date) AS ship_date,
             silver.parse_yyyymmdd(s.due_date) AS due_date,
-            CASE WHEN NULLIF(btrim(s.sales_amount), '')::NUMERIC IS NULL
-                  OR NULLIF(btrim(s.sales_amount), '')::NUMERIC <= 0
-                  OR NULLIF(btrim(s.sales_amount), '')::NUMERIC
-                     <> coalesce(NULLIF(btrim(s.quantity), '')::INTEGER, 0)
-                        * abs(coalesce(NULLIF(btrim(s.price), '')::NUMERIC, 0))
-                THEN coalesce(NULLIF(btrim(s.quantity), '')::INTEGER, 0)
-                     * abs(coalesce(NULLIF(btrim(s.price), '')::NUMERIC, 0))
-                ELSE NULLIF(btrim(s.sales_amount), '')::NUMERIC END AS sales_amount,
-            coalesce(NULLIF(btrim(s.quantity), '')::INTEGER, 0) AS quantity,
-            abs(coalesce(NULLIF(btrim(s.price), '')::NUMERIC, 0)) AS price,
-            ROW_NUMBER() OVER (PARTITION BY btrim(s.order_number), btrim(s.product_key)
+            CASE WHEN silver.parse_numeric(s.sales_amount) IS NULL
+                  OR silver.parse_numeric(s.sales_amount) <= 0
+                  OR silver.parse_numeric(s.sales_amount)
+                     <> coalesce(silver.parse_integer(s.quantity), 0)
+                        * abs(coalesce(silver.parse_numeric(s.price), 0))
+                THEN coalesce(silver.parse_integer(s.quantity), 0)
+                     * abs(coalesce(silver.parse_numeric(s.price), 0))
+                ELSE silver.parse_numeric(s.sales_amount) END AS sales_amount,
+            coalesce(silver.parse_integer(s.quantity), 0) AS quantity,
+            abs(coalesce(silver.parse_numeric(s.price), 0)) AS price,
+            EXISTS (SELECT 1 FROM silver.crm_customers c
+                    WHERE c.customer_id = silver.parse_integer(s.customer_id))
+                AS customer_ok,
+            EXISTS (SELECT 1 FROM silver.crm_products p
+                    WHERE p.product_key = btrim(s.product_key)) AS product_ok,
+            row_number() OVER (PARTITION BY btrim(s.order_number), btrim(s.product_key)
                 ORDER BY s.customer_id) AS rn
         FROM bronze.crm_sales s
-        WHERE EXISTS (SELECT 1 FROM silver.crm_customers c
-                      WHERE c.customer_id = NULLIF(btrim(s.customer_id), '')::INTEGER)
-          AND EXISTS (SELECT 1 FROM silver.crm_products p
-                      WHERE p.product_key = btrim(s.product_key))
-    ) deduped WHERE rn = 1;
+    ) deduped
+    WHERE rn = 1 AND customer_ok AND product_ok AND quantity > 0
+      AND coalesce(order_date, DATE '1900-01-01') <= current_date;
     GET DIAGNOSTICS v_loaded = ROW_COUNT;
     SELECT count(*) INTO v_rejected FROM quarantine.rejected_rows
      WHERE source_table = 'bronze.crm_sales';
@@ -191,17 +239,22 @@ BEGIN
     v_start := clock_timestamp();
     SELECT count(*) INTO v_read FROM bronze.erp_customer_locations;
     INSERT INTO quarantine.rejected_rows (source_table, business_key, reason, payload)
+    SELECT 'bronze.erp_customer_locations', l.customer_id, 'invalid_customer_id', to_jsonb(l)
+    FROM bronze.erp_customer_locations l
+    WHERE NULLIF(btrim(l.customer_id), '') IS NOT NULL
+      AND silver.parse_integer(l.customer_id) IS NULL;
+    INSERT INTO quarantine.rejected_rows (source_table, business_key, reason, payload)
     SELECT 'bronze.erp_customer_locations', customer_id, 'duplicate_customer_id', payload
     FROM (SELECT l.customer_id, to_jsonb(l) AS payload,
-                 ROW_NUMBER() OVER (PARTITION BY NULLIF(btrim(l.customer_id), '')
+                 row_number() OVER (PARTITION BY silver.parse_integer(l.customer_id)
                      ORDER BY l.country) AS rn
           FROM bronze.erp_customer_locations l
-          WHERE NULLIF(btrim(l.customer_id), '') IS NOT NULL) d
+          WHERE silver.parse_integer(l.customer_id) IS NOT NULL) d
     WHERE rn > 1;
     INSERT INTO silver.erp_customer_locations
     SELECT customer_id, country
     FROM (
-        SELECT NULLIF(btrim(customer_id), '')::INTEGER AS customer_id,
+        SELECT silver.parse_integer(customer_id) AS customer_id,
             CASE upper(btrim(coalesce(country, '')))
                 WHEN 'DE' THEN 'Germany' WHEN 'GERMANY' THEN 'Germany'
                 WHEN 'US' THEN 'United States' WHEN 'USA' THEN 'United States'
@@ -212,10 +265,10 @@ BEGIN
                 WHEN 'UK' THEN 'United Kingdom' WHEN 'UNITED KINGDOM' THEN 'United Kingdom'
                 WHEN '' THEN 'Unknown'
                 ELSE initcap(btrim(country)) END AS country,
-            ROW_NUMBER() OVER (PARTITION BY NULLIF(btrim(customer_id), '')
+            row_number() OVER (PARTITION BY silver.parse_integer(customer_id)
                 ORDER BY country) AS rn
         FROM bronze.erp_customer_locations
-        WHERE NULLIF(btrim(customer_id), '') IS NOT NULL
+        WHERE silver.parse_integer(customer_id) IS NOT NULL
     ) deduped WHERE rn = 1;
     GET DIAGNOSTICS v_loaded = ROW_COUNT;
     SELECT count(*) INTO v_rejected FROM quarantine.rejected_rows
@@ -230,27 +283,32 @@ BEGIN
     v_start := clock_timestamp();
     SELECT count(*) INTO v_read FROM bronze.erp_customer_demographics;
     INSERT INTO quarantine.rejected_rows (source_table, business_key, reason, payload)
+    SELECT 'bronze.erp_customer_demographics', d.customer_id, 'invalid_customer_id', to_jsonb(d)
+    FROM bronze.erp_customer_demographics d
+    WHERE NULLIF(btrim(d.customer_id), '') IS NOT NULL
+      AND silver.parse_integer(d.customer_id) IS NULL;
+    INSERT INTO quarantine.rejected_rows (source_table, business_key, reason, payload)
     SELECT 'bronze.erp_customer_demographics', customer_id, 'duplicate_customer_id', payload
     FROM (SELECT d.customer_id, to_jsonb(d) AS payload,
-                 ROW_NUMBER() OVER (PARTITION BY NULLIF(btrim(d.customer_id), '')
+                 row_number() OVER (PARTITION BY silver.parse_integer(d.customer_id)
                      ORDER BY d.birth_date) AS rn
           FROM bronze.erp_customer_demographics d
-          WHERE NULLIF(btrim(d.customer_id), '') IS NOT NULL) x
+          WHERE silver.parse_integer(d.customer_id) IS NOT NULL) x
     WHERE rn > 1;
     INSERT INTO silver.erp_customer_demographics
     SELECT customer_id,
-           CASE WHEN birth_date > CURRENT_DATE THEN NULL ELSE birth_date END, gender
+           CASE WHEN birth_date > current_date THEN NULL ELSE birth_date END, gender
     FROM (
-        SELECT NULLIF(btrim(customer_id), '')::INTEGER AS customer_id,
+        SELECT silver.parse_integer(customer_id) AS customer_id,
             silver.parse_yyyymmdd(birth_date) AS birth_date,
             CASE upper(btrim(coalesce(gender, '')))
                 WHEN 'M' THEN 'Male' WHEN 'MALE' THEN 'Male'
                 WHEN 'F' THEN 'Female' WHEN 'FEMALE' THEN 'Female'
                 ELSE 'Unknown' END AS gender,
-            ROW_NUMBER() OVER (PARTITION BY NULLIF(btrim(customer_id), '')
+            row_number() OVER (PARTITION BY silver.parse_integer(customer_id)
                 ORDER BY birth_date) AS rn
         FROM bronze.erp_customer_demographics
-        WHERE NULLIF(btrim(customer_id), '') IS NOT NULL
+        WHERE silver.parse_integer(customer_id) IS NOT NULL
     ) deduped WHERE rn = 1;
     GET DIAGNOSTICS v_loaded = ROW_COUNT;
     SELECT count(*) INTO v_rejected FROM quarantine.rejected_rows
@@ -297,7 +355,12 @@ BEGIN
      WHERE source_table = 'bronze.crm_sales';
     v_watermark := coalesce(v_watermark, DATE '1900-01-01');
 
-    SELECT count(*), max(silver.parse_yyyymmdd(order_date))
+    -- The watermark never advances past current_date: a future-dated row
+    -- is quarantined, and letting it move the watermark would silently
+    -- skip every legitimate row dated between today and that future date.
+    SELECT count(*),
+           max(silver.parse_yyyymmdd(order_date))
+               FILTER (WHERE silver.parse_yyyymmdd(order_date) <= current_date)
       INTO v_read, v_new_watermark
       FROM bronze.crm_sales
      WHERE silver.parse_yyyymmdd(order_date) > v_watermark;
@@ -305,39 +368,49 @@ BEGIN
     INSERT INTO quarantine.rejected_rows (source_table, business_key, reason, payload)
     SELECT 'bronze.crm_sales', s.order_number,
            CASE WHEN NOT EXISTS (SELECT 1 FROM silver.crm_customers c
-                   WHERE c.customer_id = NULLIF(btrim(s.customer_id), '')::INTEGER)
-                THEN 'orphan_customer' ELSE 'orphan_product' END,
+                   WHERE c.customer_id = silver.parse_integer(s.customer_id))
+                THEN 'orphan_customer'
+                WHEN NOT EXISTS (SELECT 1 FROM silver.crm_products p
+                   WHERE p.product_key = btrim(s.product_key))
+                THEN 'orphan_product'
+                WHEN coalesce(silver.parse_integer(s.quantity), 0) <= 0
+                THEN 'invalid_quantity'
+                ELSE 'future_order_date' END,
            to_jsonb(s)
     FROM bronze.crm_sales s
     WHERE silver.parse_yyyymmdd(s.order_date) > v_watermark
       AND (NOT EXISTS (SELECT 1 FROM silver.crm_customers c
-              WHERE c.customer_id = NULLIF(btrim(s.customer_id), '')::INTEGER)
+              WHERE c.customer_id = silver.parse_integer(s.customer_id))
         OR NOT EXISTS (SELECT 1 FROM silver.crm_products p
-              WHERE p.product_key = btrim(s.product_key)));
+              WHERE p.product_key = btrim(s.product_key))
+        OR coalesce(silver.parse_integer(s.quantity), 0) <= 0
+        OR silver.parse_yyyymmdd(s.order_date) > current_date);
     GET DIAGNOSTICS v_rejected = ROW_COUNT;
 
     INSERT INTO silver.crm_sales
     SELECT btrim(s.order_number), btrim(s.product_key),
-           NULLIF(btrim(s.customer_id), '')::INTEGER,
+           silver.parse_integer(s.customer_id),
            silver.parse_yyyymmdd(s.order_date),
            silver.parse_yyyymmdd(s.ship_date),
            silver.parse_yyyymmdd(s.due_date),
-           CASE WHEN NULLIF(btrim(s.sales_amount), '')::NUMERIC IS NULL
-                  OR NULLIF(btrim(s.sales_amount), '')::NUMERIC <= 0
-                  OR NULLIF(btrim(s.sales_amount), '')::NUMERIC
-                     <> coalesce(NULLIF(btrim(s.quantity), '')::INTEGER, 0)
-                        * abs(coalesce(NULLIF(btrim(s.price), '')::NUMERIC, 0))
-                THEN coalesce(NULLIF(btrim(s.quantity), '')::INTEGER, 0)
-                     * abs(coalesce(NULLIF(btrim(s.price), '')::NUMERIC, 0))
-                ELSE NULLIF(btrim(s.sales_amount), '')::NUMERIC END,
-           coalesce(NULLIF(btrim(s.quantity), '')::INTEGER, 0),
-           abs(coalesce(NULLIF(btrim(s.price), '')::NUMERIC, 0))
+           CASE WHEN silver.parse_numeric(s.sales_amount) IS NULL
+                  OR silver.parse_numeric(s.sales_amount) <= 0
+                  OR silver.parse_numeric(s.sales_amount)
+                     <> coalesce(silver.parse_integer(s.quantity), 0)
+                        * abs(coalesce(silver.parse_numeric(s.price), 0))
+                THEN coalesce(silver.parse_integer(s.quantity), 0)
+                     * abs(coalesce(silver.parse_numeric(s.price), 0))
+                ELSE silver.parse_numeric(s.sales_amount) END,
+           coalesce(silver.parse_integer(s.quantity), 0),
+           abs(coalesce(silver.parse_numeric(s.price), 0))
     FROM bronze.crm_sales s
     WHERE silver.parse_yyyymmdd(s.order_date) > v_watermark
       AND EXISTS (SELECT 1 FROM silver.crm_customers c
-                  WHERE c.customer_id = NULLIF(btrim(s.customer_id), '')::INTEGER)
+                  WHERE c.customer_id = silver.parse_integer(s.customer_id))
       AND EXISTS (SELECT 1 FROM silver.crm_products p
                   WHERE p.product_key = btrim(s.product_key))
+      AND coalesce(silver.parse_integer(s.quantity), 0) > 0
+      AND silver.parse_yyyymmdd(s.order_date) <= current_date
     ON CONFLICT (order_number, product_key) DO NOTHING;
     GET DIAGNOSTICS v_loaded = ROW_COUNT;
 

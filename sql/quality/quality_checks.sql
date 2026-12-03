@@ -55,7 +55,7 @@ UNION ALL
 SELECT 'silver_demographics_no_future_birth_dates',
        CASE WHEN count(*) = 0 THEN 'PASS' ELSE 'FAIL' END,
        count(*)::TEXT || ' future birth dates'
-FROM silver.erp_customer_demographics WHERE birth_date > CURRENT_DATE
+FROM silver.erp_customer_demographics WHERE birth_date > current_date
 UNION ALL
 SELECT 'gold_dim_customers_matches_silver',
        CASE WHEN (SELECT count(*) FROM gold.dim_customers)
@@ -106,21 +106,21 @@ SELECT 'reconciliation_bronze_sales_to_gold_rows',
        'bronze sales minus quarantined = gold fact rows'
 UNION ALL
 SELECT 'reconciliation_bronze_to_gold_revenue',
-       CASE WHEN expected.total = (SELECT sum(sales_amount) FROM gold.fact_sales)
+       CASE WHEN expected.total = (SELECT sum(fact_sales.sales_amount) FROM gold.fact_sales)
             THEN 'PASS' ELSE 'FAIL' END,
        'expected ' || expected.total::TEXT || ' from bronze (deduped, orphans excluded, amounts recomputed)'
 FROM (
     SELECT sum(CASE WHEN amt IS NULL OR amt <= 0 OR amt <> qty * price
                     THEN qty * price ELSE amt END) AS total
     FROM (
-        SELECT NULLIF(btrim(s.sales_amount), '')::NUMERIC AS amt,
-               coalesce(NULLIF(btrim(s.quantity), '')::INTEGER, 0) AS qty,
-               abs(coalesce(NULLIF(btrim(s.price), '')::NUMERIC, 0)) AS price,
-               ROW_NUMBER() OVER (PARTITION BY btrim(s.order_number), btrim(s.product_key)
+        SELECT nullif(btrim(s.sales_amount), '')::NUMERIC AS amt,
+               coalesce(nullif(btrim(s.quantity), '')::INTEGER, 0) AS qty,
+               abs(coalesce(nullif(btrim(s.price), '')::NUMERIC, 0)) AS price,
+               row_number() OVER (PARTITION BY btrim(s.order_number), btrim(s.product_key)
                    ORDER BY s.customer_id) AS rn
         FROM bronze.crm_sales s
         WHERE EXISTS (SELECT 1 FROM silver.crm_customers c
-                      WHERE c.customer_id = NULLIF(btrim(s.customer_id), '')::INTEGER)
+                      WHERE c.customer_id = nullif(btrim(s.customer_id), '')::INTEGER)
           AND EXISTS (SELECT 1 FROM silver.crm_products p
                       WHERE p.product_key = btrim(s.product_key))
     ) deduped WHERE rn = 1

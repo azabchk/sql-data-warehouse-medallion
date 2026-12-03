@@ -2,13 +2,13 @@
 -- Dimensions integrate CRM + ERP; the fact table joins sales to both
 -- dimensions through surrogate keys. Views keep gold always in sync
 -- with silver after a reload.
-DROP VIEW IF EXISTS gold.fact_sales;
-DROP VIEW IF EXISTS gold.dim_customers;
-DROP VIEW IF EXISTS gold.dim_products;
+DROP VIEW IF EXISTS gold.fact_sales CASCADE;
+DROP VIEW IF EXISTS gold.dim_customers CASCADE;
+DROP VIEW IF EXISTS gold.dim_products CASCADE;
 
 CREATE VIEW gold.dim_customers AS
 SELECT
-    ROW_NUMBER() OVER (ORDER BY c.customer_id) AS customer_key,
+    row_number() OVER (ORDER BY c.customer_id) AS customer_key,
     c.customer_id,
     c.first_name,
     c.last_name,
@@ -28,7 +28,7 @@ LEFT JOIN silver.erp_customer_demographics d
 
 CREATE VIEW gold.dim_products AS
 SELECT
-    ROW_NUMBER() OVER (ORDER BY p.product_id) AS product_key,
+    row_number() OVER (ORDER BY p.product_id) AS product_key,
     p.product_id,
     p.product_key AS product_number,
     p.product_name,
@@ -78,7 +78,7 @@ CREATE TABLE gold.dim_customers_history (
     row_hash       TEXT NOT NULL,
     effective_from TIMESTAMPTZ NOT NULL DEFAULT now(),
     effective_to   TIMESTAMPTZ,
-    is_current     BOOLEAN NOT NULL DEFAULT true
+    is_current     BOOLEAN NOT NULL DEFAULT TRUE
 );
 
 CREATE OR REPLACE PROCEDURE gold.load_dim_customers_scd2()
@@ -87,7 +87,7 @@ AS $$
 BEGIN
     -- Close versions whose tracked attributes changed or that disappeared.
     UPDATE gold.dim_customers_history h
-       SET effective_to = now(), is_current = false
+       SET effective_to = clock_timestamp(), is_current = false
      WHERE h.is_current
        AND NOT EXISTS (
            SELECT 1 FROM gold.dim_customers d
@@ -96,14 +96,17 @@ BEGIN
                         d.marital_status, d.gender,
                         coalesce(d.birth_date::TEXT, ''), d.country)) = h.row_hash);
     -- Insert new customers and new versions of changed customers.
+    -- clock_timestamp() (not now()) so versions created inside one
+    -- transaction still get strictly ordered effective timestamps.
     INSERT INTO gold.dim_customers_history
         (customer_id, first_name, last_name, email, marital_status, gender,
-         birth_date, country, row_hash)
+         birth_date, country, row_hash, effective_from)
     SELECT d.customer_id, d.first_name, d.last_name, d.email, d.marital_status,
            d.gender, d.birth_date, d.country,
            md5(concat_ws('|', d.first_name, d.last_name, d.email,
                d.marital_status, d.gender,
-               coalesce(d.birth_date::TEXT, ''), d.country))
+               coalesce(d.birth_date::TEXT, ''), d.country)),
+           clock_timestamp()
       FROM gold.dim_customers d
      WHERE NOT EXISTS (
            SELECT 1 FROM gold.dim_customers_history h

@@ -2,7 +2,7 @@
 -- All columns are TEXT on purpose: bronze never rejects or transforms data,
 -- so every source issue stays visible and auditable. Types are enforced
 -- in the silver layer.
-DROP TABLE IF EXISTS bronze.crm_customers;
+DROP TABLE IF EXISTS bronze.crm_customers CASCADE;
 CREATE TABLE bronze.crm_customers (
     customer_id    TEXT,
     first_name     TEXT,
@@ -13,7 +13,7 @@ CREATE TABLE bronze.crm_customers (
     created_date   TEXT
 );
 
-DROP TABLE IF EXISTS bronze.crm_products;
+DROP TABLE IF EXISTS bronze.crm_products CASCADE;
 CREATE TABLE bronze.crm_products (
     product_id   TEXT,
     product_key  TEXT,
@@ -25,7 +25,7 @@ CREATE TABLE bronze.crm_products (
     end_date     TEXT
 );
 
-DROP TABLE IF EXISTS bronze.crm_sales;
+DROP TABLE IF EXISTS bronze.crm_sales CASCADE;
 CREATE TABLE bronze.crm_sales (
     order_number TEXT,
     product_key  TEXT,
@@ -38,20 +38,20 @@ CREATE TABLE bronze.crm_sales (
     price        TEXT
 );
 
-DROP TABLE IF EXISTS bronze.erp_customer_locations;
+DROP TABLE IF EXISTS bronze.erp_customer_locations CASCADE;
 CREATE TABLE bronze.erp_customer_locations (
     customer_id TEXT,
     country     TEXT
 );
 
-DROP TABLE IF EXISTS bronze.erp_customer_demographics;
+DROP TABLE IF EXISTS bronze.erp_customer_demographics CASCADE;
 CREATE TABLE bronze.erp_customer_demographics (
     customer_id TEXT,
     birth_date  TEXT,
     gender      TEXT
 );
 
-DROP TABLE IF EXISTS bronze.erp_product_categories;
+DROP TABLE IF EXISTS bronze.erp_product_categories CASCADE;
 CREATE TABLE bronze.erp_product_categories (
     category_id          TEXT,
     category             TEXT,
