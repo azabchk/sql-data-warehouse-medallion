@@ -1,0 +1,41 @@
+name: Real data pipeline (UCI)
+
+# Manual + weekly: downloads the full UCI dataset and runs the real
+# medallion pipeline end to end. Kept out of push CI so normal CI
+# stays fast and offline.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 3 * * 1"
+
+jobs:
+  real:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: warehouse
+          POSTGRES_PASSWORD: warehouse
+          POSTGRES_DB: warehouse
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U warehouse -d warehouse"
+          --health-interval 2s
+          --health-timeout 2s
+          --health-retries 30
+    env:
+      REAL_DATABASE_URL: postgresql://warehouse:warehouse@localhost:5432/warehouse_real
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements-dev.txt
+      - run: python scripts/download_real_data.py
+      - run: python scripts/run_real_pipeline.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: real-data-stats
+          path: reports/real_data_stats.json

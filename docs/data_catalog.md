@@ -111,3 +111,28 @@ erDiagram
         boolean is_current
     }
 ```
+
+## Observability views
+
+| View | Grain | Owner | Freshness |
+|---|---|---|---|
+| `audit.latest_loads` | one row per table (latest load) | platform | per pipeline run |
+| `audit.pipeline_metrics` | one row per layer | platform | per pipeline run |
+| `audit.data_freshness` | one row per source | platform | per pipeline run |
+
+## Real-data mode (database `warehouse_real`, v2.1)
+
+| Table/view | Grain | Owner | Freshness |
+|---|---|---|---|
+| `bronze.invoice_lines` | one row per source invoice line as received | loader | per download |
+| `silver.invoice_lines` | one row per cleaned invoice line | transformer | per incremental batch |
+| `gold.dim_customers` | one row per customer + Unknown/Guest (-1) | transformer | view over silver |
+| `gold.dim_products` | one row per StockCode | transformer | view over silver |
+| `gold.fact_invoice_lines` | one row per invoice line (sales + returns flagged) | transformer | view over silver |
+| `gold.fact_sales` | one row per merchandise sale line | transformer | view over silver |
+| `gold.fact_returns` | one row per cancellation line | transformer | view over silver |
+| `quarantine.rejected_rows` | one row per rejected real line | transformer | per batch |
+| `audit.load_runs` / `audit.watermarks` | one row per load / per source | transformer | per batch |
+
+Demo tables: owner = platform, freshness = per pipeline run,
+grain as listed above.

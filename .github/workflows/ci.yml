@@ -37,6 +37,8 @@ jobs:
           sqlfluff lint sql/
       - name: Regenerate source data (deterministic)
         run: python scripts/generate_source_data.py
+      - name: Catalog completeness gate
+        run: python scripts/validate_catalog.py
       - name: Validate data contracts (schema-drift gate)
         run: python scripts/validate_contracts.py
       - name: Run medallion pipeline

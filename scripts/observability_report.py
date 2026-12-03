@@ -60,6 +60,16 @@ def main() -> int:
                    (SELECT sum(sales_amount) FROM gold.fact_sales) AS revenue,
                    (SELECT count(*) FROM quarantine.rejected_rows)
                        AS quarantined_rows""")))
+        sections.append(("Current watermark", *fetch(
+            cur, "SELECT * FROM audit.watermarks ORDER BY source_table")))
+        sections.append(("Failures last 7 days", *fetch(cur, """
+            SELECT count(*) AS failed_loads FROM audit.load_runs
+            WHERE status <> 'success'
+              AND started_at > now() - interval '7 days'""")))
+        sections.append(("Last run", *fetch(cur, """
+            SELECT batch_id, layer, table_name, rows_read, rows_loaded,
+                   rows_rejected AS quarantined, status, finished_at
+            FROM audit.load_runs ORDER BY run_id DESC LIMIT 1""")))
         sections.append(("Quarantine by reason", *fetch(cur, """
             SELECT source_table, reason, count(*) AS rows
             FROM quarantine.rejected_rows
