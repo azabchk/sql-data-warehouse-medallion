@@ -5,6 +5,9 @@ through bronze → silver → gold, quarantines every rejected row with a
 reason, audits every load, and proves — with measured numbers — that all
 414 injected data defects are detected.**
 
+[![CI](https://github.com/azabchk/sql-data-warehouse-medallion/actions/workflows/ci.yml/badge.svg)](https://github.com/azabchk/sql-data-warehouse-medallion/actions/workflows/ci.yml)
+![coverage](docs/assets/coverage.svg)
+
 ```mermaid
 flowchart LR
     subgraph Sources
@@ -43,7 +46,10 @@ flowchart LR
 | Injected defects detected | **414 / 414** |
 | Rows quarantined with reason | 210 |
 | Data-quality checks | **20 / 20 PASS** |
-| pytest integration tests | **12 / 12 PASS** |
+| pytest tests | **31 / 31 PASS** (78% script coverage) |
+| Holdout blind test (unseen defects) | **479 / 537 detected (89.2% recall), 0 false positives** |
+| Scale benchmark | **1M sales rows** loaded end to end ([docs/benchmarks.md](docs/benchmarks.md)) |
+| Revenue protected by quarantine | **321,429.48 (0.99%)** would have inflated gold revenue |
 
 Run it (one command, needs Docker with Compose):
 
@@ -81,6 +87,53 @@ the warehouse caught and fails on any mismatch:
 | future_birth_dates | 20 | 20 |
 | **Total** | **414** | **414** |
 
+**Business impact:** the 130 quarantined sales rows carry a raw amount
+of 321,429.48 (313,429.48 duplicate lines + 8,000 orphan rows). Loaded
+as-is they would have inflated gold revenue by **0.99%** — the
+quarantine is what stands between the source files and a wrong number
+in a report.
+
+## Holdout blind test (v2)
+
+The table above measures defects designed together with the checks.
+[docs/holdout_evaluation.md](docs/holdout_evaluation.md) is the honest
+counterweight: a separately seeded dataset with defect types the
+original manifest never contained (non-numeric ids, invalid
+quantities, future order dates, …). Result: **479/537 detected
+(89.2% recall), 0 false positives (100% precision)**. The 58 misses
+are five documented gaps (ship-before-order, duplicate emails, zero
+prices, unknown categories, future created dates) — reported, not
+hidden. CI runs this evaluation as a gate.
+
+## What's new in v2
+
+- **Scale benchmark**: 1M-row load timed per layer + EXPLAIN ANALYZE
+  before/after indexes; partitioning evaluated and rejected with
+  numbers ([docs/benchmarks.md](docs/benchmarks.md),
+  [ADR 0003](docs/adr/0003-partitioning-decision.md)).
+- **Holdout evaluation** above, separate from the known 414.
+- **Analytics layer**: 6 business queries in `sql/analytics/` with
+  real results ([docs/analytics.md](docs/analytics.md)) and a chart
+  generated from gold data:
+
+![Monthly revenue](docs/assets/monthly_revenue.svg)
+
+- **Data contracts**: YAML contract per source in `contracts/`;
+  `scripts/validate_contracts.py` fails the run on schema drift.
+- **Backfill**: `silver.backfill_sales(start, end)` reprocesses a
+  date range idempotently (late-arriving files below the watermark).
+- **Orchestration**: optional Airflow DAG (daily schedule, retries,
+  backfill params) in `airflow/dags/`; core pipeline needs no Airflow.
+- **Observability**: audit metrics/freshness views + daily HTML/Markdown
+  report (`scripts/observability_report.py`, CI artifact).
+- **Hardening**: non-numeric ids/amounts quarantined instead of
+  crashing the load; invalid quantities and future order dates
+  quarantined; watermark cannot be poisoned by a future-dated row.
+- **Lint + coverage in CI**: Ruff, SQLFluff, pytest with coverage.
+- **Docs**: column-level [lineage](docs/lineage.md), ERD + grain/
+  freshness/SLA in [data catalog](docs/data_catalog.md),
+  [runbook](docs/runbook.md) including how to add a new source.
+
 ## How it works
 
 | Layer | Purpose | Key techniques |
@@ -96,6 +149,9 @@ the warehouse caught and fails on any mismatch:
   call with no new rows loads zero (tested).
 - **Idempotency**: re-running `silver.load_silver()` reproduces identical
   counts (tested).
+- **Backfill**: `silver.backfill_sales(start, end)` rebuilds a date
+  range from bronze idempotently — the path for late-arriving files
+  dated below the incremental watermark (tested).
 - **Reconciliation**: quality checks prove bronze sales − quarantined =
   gold fact rows, and bronze-recomputed revenue = gold revenue
   (32,506,939.38).
@@ -115,7 +171,13 @@ Docs: [data catalog](docs/data_catalog.md) ·
 [data quality rules](docs/data_quality_rules.md) ·
 [naming conventions](docs/naming_conventions.md) ·
 [what I changed](docs/what-i-changed.md) ·
-[ADRs](docs/adr/)
+[analytics](docs/analytics.md) ·
+[lineage](docs/lineage.md) ·
+[benchmarks](docs/benchmarks.md) ·
+[holdout evaluation](docs/holdout_evaluation.md) ·
+[runbook](docs/runbook.md) ·
+[ADRs](docs/adr/) ·
+[changelog](CHANGELOG.md)
 
 ## Verified row counts
 
@@ -142,7 +204,12 @@ Optional commands:
 python3 scripts/generate_source_data.py   # regenerate source CSVs + defect manifest (seeded)
 python3 scripts/run_quality_checks.py     # quality gate (needs psycopg2)
 python3 scripts/defect_report.py          # injected vs detected defects
-pytest -q                                 # integration tests
+python3 scripts/validate_contracts.py     # schema-drift gate
+python3 scripts/holdout_evaluation.py     # blind holdout defect test
+python3 scripts/benchmark_scale.py        # 1M-row scale benchmark
+python3 scripts/observability_report.py   # HTML + Markdown report
+pytest -q                                 # tests (31)
+docker compose --profile airflow up airflow  # optional orchestration UI
 docker compose down -v                    # tear down
 ```
 
@@ -173,24 +240,35 @@ docker compose down -v                    # tear down
   source feed), so history starts at first load.
 - Gold dimensions/fact are views over silver, not materialized tables;
   fine at this scale, a deliberate simplicity trade-off.
-- Orchestration is a shell script + CI, not Airflow; scheduling, alerting,
-  and secrets management are out of scope.
+- Orchestration is a shell script + CI by default; an Airflow DAG is
+  provided (optional Compose profile) but alerting and secrets
+  management are out of scope. Docker credentials are local-dev
+  defaults only (see `.env.example`).
+- The holdout evaluation documents five defect types the warehouse
+  does not catch yet (89.2% blind recall); see
+  [docs/holdout_evaluation.md](docs/holdout_evaluation.md).
+- No table partitioning: evaluated at 1M rows and rejected with
+  numbers ([ADR 0003](docs/adr/0003-partitioning-decision.md)).
 
 ## Project structure
 
 ```
 ├── datasets/            # synthetic source CSVs (CRM + ERP) + defect manifest
+├── contracts/           # YAML data contract per source
 ├── sql/
 │   ├── 00_init_schemas.sql   # bronze/silver/gold/audit/quarantine
 │   ├── bronze/          # raw DDL + \copy loads
-│   ├── silver/          # typed DDL + load procedures (full + incremental)
+│   ├── silver/          # typed DDL + load procedures (full/incremental/backfill)
 │   ├── gold/            # star-schema views + SCD2 history
-│   └── quality/         # PASS/FAIL quality checks
-├── scripts/             # generator, pipeline runner, quality + defect gates
-├── tests/               # pytest integration tests
-├── docs/                # catalog, flow, quality rules, naming, ADRs
-├── docker-compose.yml
-└── .github/workflows/   # CI: pipeline + quality gate + defect report + tests
+│   ├── quality/         # PASS/FAIL quality checks
+│   ├── analytics/       # 6 business queries
+│   └── observability/   # metrics + freshness views
+├── airflow/dags/        # optional Airflow DAG (schedule/retries/backfill)
+├── scripts/             # generator, gates, holdout, benchmark, reports
+├── tests/               # pytest tests (31)
+├── docs/                # catalog, lineage, analytics, benchmarks, runbook, ADRs
+├── docker-compose.yml   # warehouse + optional airflow profile
+└── .github/workflows/   # CI: lint + contracts + pipeline + gates + tests
 ```
 
 ## Skills demonstrated
