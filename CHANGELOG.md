@@ -1,5 +1,41 @@
 # Changelog
 
+## v2.1.0 — 2026-12-03
+
+Real-data mode: the medallion pipeline now also runs on the UCI
+Online Retail II dataset (Chen, D. (2012), DOI 10.24432/C5CG6D,
+CC BY 4.0), in a separate database with separate make targets; the
+synthetic demo and its numbers are unchanged.
+
+- `scripts/download_real_data.py`: downloads the UCI zip (SHA-256
+  recorded), converts both Excel sheets to bronze CSV with
+  source_sheet/row_number metadata. Raw data gitignored.
+- `scripts/run_real_pipeline.py` + `sql/real/`: bronze raw with
+  batch_id/ingested_at, silver typed with quarantine reasons
+  (exact duplicates incl. the sheets' December-2010 overlap,
+  non-product stock codes enumerated from the data, negative-quantity
+  adjustments), cancellations kept as flagged `fact_returns`,
+  missing Customer ID mapped to Unknown/Guest key -1, gold star
+  schema, reconciliation gates asserted.
+- Silver loads incrementally in two invoice-date batches
+  (watermark): 502,938 then 564,433 rows read.
+- Full run: 1,067,371 bronze → 1,023,844 silver, 43,527 quarantined,
+  5,876 customers, 4,972 products, net revenue £18,927,399.05.
+  Details and limitations in `docs/real_data.md`.
+- Unit tests for the mapper/cleaning rules on a committed fixture;
+  CI does not download the dataset.
+- Closed the five v2.0 holdout gaps (ship-before-order, duplicate
+  emails, zero price, unknown category, future created date) with
+  silver quarantine rules + 5 new quality checks (25 total);
+  re-measured on a fresh seed: 537/537, 0 false positives
+  (before-fix 479/537 = 89.2% kept documented).
+- Real analytics (monthly/RFM/cohort/top products) reconciled to
+  net revenue; least-privilege roles; ADRs 0004-0007; cloud mapping,
+  evidence pack, interview guide; catalog completeness CI gate;
+  alert-threshold logic with tested exit code; pinned dependencies;
+  manual/weekly GitHub workflow for the full real pipeline.
+- Tests: 41 passed.
+
 ## v2.0.0 — 2026-12-03
 
 Raised from a strong tutorial-adjacent project to a production-shaped

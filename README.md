@@ -45,9 +45,9 @@ flowchart LR
 | Gold revenue (reconciled bronze → gold) | 32,506,939.38 |
 | Injected defects detected | **414 / 414** |
 | Rows quarantined with reason | 210 |
-| Data-quality checks | **20 / 20 PASS** |
-| pytest tests | **31 / 31 PASS** (78% script coverage) |
-| Holdout blind test (unseen defects) | **479 / 537 detected (89.2% recall), 0 false positives** |
+| Data-quality checks | **25 / 25 PASS** |
+| pytest tests | **41 / 41 PASS** |
+| Holdout blind test (fresh seed) | **537 / 537 detected, 0 false positives** (before-fix 479/537 = 89.2%) |
 | Scale benchmark | **1M sales rows** loaded end to end ([docs/benchmarks.md](docs/benchmarks.md)) |
 | Revenue protected by quarantine | **321,429.48 (0.99%)** would have inflated gold revenue |
 
@@ -99,8 +99,8 @@ The table above measures defects designed together with the checks.
 [docs/holdout_evaluation.md](docs/holdout_evaluation.md) is the honest
 counterweight: a separately seeded dataset with defect types the
 original manifest never contained (non-numeric ids, invalid
-quantities, future order dates, …). Result: **479/537 detected
-(89.2% recall), 0 false positives (100% precision)**. The 58 misses
+quantities, future order dates, …). Before-fix result: **479/537
+detected (89.2% recall), 0 false positives**. The 58 misses
 are five documented gaps (ship-before-order, duplicate emails, zero
 prices, unknown categories, future created dates) — reported, not
 hidden. CI runs this evaluation as a gate.
@@ -133,6 +133,33 @@ hidden. CI runs this evaluation as a gate.
 - **Docs**: column-level [lineage](docs/lineage.md), ERD + grain/
   freshness/SLA in [data catalog](docs/data_catalog.md),
   [runbook](docs/runbook.md) including how to add a new source.
+
+## Real data mode (v2.1) — UCI Online Retail II
+
+Separate from the synthetic demo above (own database, own make
+targets, demo numbers untouched): the same medallion patterns run on
+**1,067,371 real invoice lines** from a UK online retailer,
+2009-12-01 to 2011-12-09. Source: Chen, D. (2012), *Online Retail
+II*, UCI Machine Learning Repository,
+[doi:10.24432/C5CG6D](https://doi.org/10.24432/C5CG6D), CC BY 4.0.
+Raw data is downloaded, never committed.
+
+```bash
+make real-download   # once, ~46 MB from UCI
+make real-run        # bronze -> silver (2 incremental batches) -> gold
+```
+
+| Real-data result (actual run) | Value |
+|---|---:|
+| Bronze → silver rows | 1,067,371 → 1,023,844 |
+| Quarantined (duplicates incl. sheet overlap / non-product codes / negative-qty adjustments) | 43,527 |
+| Gold customers / products | 5,876 / 4,972 |
+| Net revenue, GBP, cancellations netted | **£18,927,399.05** |
+| Missing Customer ID kept as Unknown/Guest (key −1) | 229,600 rows, £2,568,806.36 net |
+
+No ground truth exists on real data, so no detection-rate claim —
+issues found by type, cleaning decisions with monetary impact, and
+limitations are in [docs/real_data.md](docs/real_data.md).
 
 ## How it works
 
@@ -244,11 +271,31 @@ docker compose down -v                    # tear down
   provided (optional Compose profile) but alerting and secrets
   management are out of scope. Docker credentials are local-dev
   defaults only (see `.env.example`).
-- The holdout evaluation documents five defect types the warehouse
-  does not catch yet (89.2% blind recall); see
-  [docs/holdout_evaluation.md](docs/holdout_evaluation.md).
+- The five holdout gaps found in v2.0 (89.2% blind recall) were
+  closed in v2.1 and re-measured on a fresh seed: 537/537, 0 false
+  positives ([docs/holdout_evaluation.md](docs/holdout_evaluation.md)).
+  The defect *types* were known when fixing; the data was not.
 - No table partitioning: evaluated at 1M rows and rejected with
   numbers ([ADR 0003](docs/adr/0003-partitioning-decision.md)).
+
+## Key decisions (one line each)
+
+- Quarantine, never delete: row accounting stays provable ([ADR 0004](docs/adr/0004-quarantine-not-delete.md)).
+- Unknown/Guest member for missing customers: revenue kept, FK intact ([ADR 0005](docs/adr/0005-unknown-customer-member.md)).
+- Cancellations as flagged returns: net revenue, not overstated ([ADR 0006](docs/adr/0006-cancellations-as-returns.md)).
+- UCI over Olist: CC BY 4.0 + no-account download ([ADR 0007](docs/adr/0007-uci-not-olist.md)).
+- PostgreSQL + stored procedures over SQL Server/dbt: SQL depth first ([ADR 0001](docs/adr/0001-postgresql-not-sql-server.md), [0002](docs/adr/0002-stored-procedures-not-dbt.md)).
+
+## What I'd improve next / in production
+
+1. Immutable raw landing in object storage + secrets manager; no
+   compose credential defaults anywhere near real data.
+2. Incremental dimensions + CDC instead of full-refresh silver;
+   materialized gold with partitioning once volume justifies it.
+3. Real alerting webhook + on-call runbook; data contracts enforced
+   at the producer, not just validated at ingest.
+   Cloud equivalents are mapped in [docs/cloud-mapping.md](docs/cloud-mapping.md);
+   all headline numbers are indexed in [docs/evidence-pack.md](docs/evidence-pack.md).
 
 ## Project structure
 
@@ -265,7 +312,7 @@ docker compose down -v                    # tear down
 │   └── observability/   # metrics + freshness views
 ├── airflow/dags/        # optional Airflow DAG (schedule/retries/backfill)
 ├── scripts/             # generator, gates, holdout, benchmark, reports
-├── tests/               # pytest tests (31)
+├── tests/               # pytest tests (41)
 ├── docs/                # catalog, lineage, analytics, benchmarks, runbook, ADRs
 ├── docker-compose.yml   # warehouse + optional airflow profile
 └── .github/workflows/   # CI: lint + contracts + pipeline + gates + tests
