@@ -1,13 +1,16 @@
+# Local development only: the warehouse/warehouse credentials below are
+# throwaway defaults for a local container, not secrets. Override via
+# .env (see .env.example) and never reuse them in a real deployment.
 services:
   warehouse:
     image: postgres:16
     container_name: sql-data-warehouse
     environment:
-      POSTGRES_USER: warehouse
-      POSTGRES_PASSWORD: warehouse
-      POSTGRES_DB: warehouse
+      POSTGRES_USER: ${POSTGRES_USER:-warehouse}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-warehouse}
+      POSTGRES_DB: ${POSTGRES_DB:-warehouse}
     ports:
-      - "5434:5432"
+      - "${WAREHOUSE_PORT:-5434}:5432"
     volumes:
       - warehouse-data:/var/lib/postgresql/data
       - ./:/project:ro
@@ -16,6 +19,31 @@ services:
       interval: 2s
       timeout: 2s
       retries: 30
+
+  # Optional orchestration (v2). Not required for the core pipeline:
+  #   docker compose --profile airflow up airflow
+  # then open http://localhost:8080 (admin/admin, local only).
+  airflow:
+    image: apache/airflow:2.9.3
+    profiles: ["airflow"]
+    depends_on:
+      warehouse:
+        condition: service_healthy
+    environment:
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__CORE__DAGS_FOLDER: /opt/airflow/dags
+      _AIRFLOW_DB_MIGRATE: "true"
+      _AIRFLOW_WWW_USER_CREATE: "true"
+      _AIRFLOW_WWW_USER_USERNAME: admin
+      _AIRFLOW_WWW_USER_PASSWORD: admin
+      WAREHOUSE_DATABASE_URL: postgresql://warehouse:warehouse@warehouse:5432/warehouse
+      WAREHOUSE_PROJECT_DIR: /project
+    volumes:
+      - ./airflow/dags:/opt/airflow/dags:ro
+      - ./:/project:ro
+    ports:
+      - "8080:8080"
+    command: standalone
 
 volumes:
   warehouse-data:
