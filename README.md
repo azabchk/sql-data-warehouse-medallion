@@ -1,12 +1,19 @@
 # SQL Data Warehouse — Medallion Architecture (PostgreSQL)
 
-**A production-shaped SQL data warehouse that integrates CRM + ERP sources
-through bronze → silver → gold, quarantines every rejected row with a
-reason, audits every load, and proves — with measured numbers — that all
-414 injected data defects are detected.**
+**A production-shaped PostgreSQL medallion warehouse (bronze → silver →
+gold) proven on real data: 1,067,371 UCI Online Retail II invoice lines
+reconcile to £18,927,399.05 net revenue — independently recomputed
+outside the warehouse to the penny — and a blind defect test went from
+479/537 (89.2%) to 537/537 detected with 0 false positives after the
+five gaps it exposed were closed.** Every rejected row is quarantined
+with a reason and every load is audited.
 
 [![CI](https://github.com/azabchk/sql-data-warehouse-medallion/actions/workflows/ci.yml/badge.svg)](https://github.com/azabchk/sql-data-warehouse-medallion/actions/workflows/ci.yml)
-![coverage](docs/assets/coverage.svg)
+
+Coverage is measured in CI on every push (`coverage.xml` in the
+`warehouse-reports` artifact of the
+[latest CI run](https://github.com/azabchk/sql-data-warehouse-medallion/actions/workflows/ci.yml))
+— no static badge, so the number can never go stale.
 
 ```mermaid
 flowchart LR
@@ -41,15 +48,16 @@ flowchart LR
 
 | Verified result (actual run) | Value |
 |---|---:|
-| Gold customers / products / sales | 1,000 / 120 / 5,000 |
-| Gold revenue (reconciled bronze → gold) | 32,506,939.38 |
-| Injected defects detected | **414 / 414** |
-| Rows quarantined with reason | 210 |
-| Data-quality checks | **25 / 25 PASS** |
-| pytest tests | **41 / 41 PASS** |
+| Real UCI net revenue, independently verified outside the warehouse | **£18,927,399.05** (1,067,371 real invoice lines) |
 | Holdout blind test (fresh seed) | **537 / 537 detected, 0 false positives** (before-fix 479/537 = 89.2%) |
 | Scale benchmark | **1M sales rows** loaded end to end ([docs/benchmarks.md](docs/benchmarks.md)) |
-| Revenue protected by quarantine | **321,429.48 (0.99%)** would have inflated gold revenue |
+| Data-quality checks | **25 / 25 PASS** |
+| pytest tests | **41 / 41 PASS** |
+| Synthetic demo gold customers / products / sales | 1,000 / 120 / 5,000 |
+| Synthetic gold revenue (reconciled bronze → gold) | 32,506,939.38 |
+| Injected defects detected (design test — defects and checks designed together) | 414 / 414 |
+| Synthetic rows quarantined with reason | 210 |
+| Revenue protected by quarantine (synthetic) | **321,429.48 (0.99%)** would have inflated gold revenue |
 
 Run it (one command, needs Docker with Compose):
 
@@ -64,11 +72,14 @@ Run it (one command, needs Docker with Compose):
 > [docs/what-i-changed.md](docs/what-i-changed.md) lists what this project
 > does beyond the tutorial approach.
 
-## Measured defect detection
+## Measured defect detection (design test)
 
-The generator counts every defect it injects
-(`datasets/defect_manifest.json`); `scripts/defect_report.py` measures what
-the warehouse caught and fails on any mismatch:
+This is a design test: the defects and the checks were designed
+together, so it proves the mechanics, not detection of the unknown —
+the blind test below is the honest counterweight. The generator counts
+every defect it injects (`datasets/defect_manifest.json`);
+`scripts/defect_report.py` measures what the warehouse caught and fails
+on any mismatch:
 
 | Defect | Injected | Detected / quarantined / corrected |
 |---|---:|---:|
@@ -174,10 +185,22 @@ loaded as-is:
 
 | Reason | Rows | Value (GBP) |
 |---|---:|---:|
-| `duplicate_exact_row` (incl. Excel sheet overlap) | 34,335 | +431,716.87 |
+| `duplicate_exact_row` — Excel sheet overlap (cross-sheet) | 22,523 | +377,488.45 |
+| `duplicate_exact_row` — within-sheet repeats | 11,812 | +54,228.42 |
 | `non_product_stock_code` (postage, fees, adjustments, vouchers…) | 5,801 | −71,865.37 |
 | `negative_quantity_non_cancellation` (stock adjustments, priced 0) | 3,391 | 0.00 |
 | **Total quarantined** | **43,527** | **+359,851.50** |
+
+The duplicate split matters ([ADR 0008](docs/adr/0008-exact-duplicates.md)):
+the 22,523 cross-sheet rows are the workbook's December-2010 sheet
+overlap — the same lines published twice, unambiguously safe to drop.
+The 11,812 within-sheet repeats (6,865 in "Year 2009-2010", 4,947 in
+"Year 2010-2011") could in principle be genuine repeat lines on one
+invoice; they are quarantined because an exact repeat of every field
+including timestamp is far more likely a source-system double-post.
+Sensitivity: keeping them (other rules still applied) would add
+£53,862.45 and put net revenue at £18,981,261.50 (+0.28%) — the
+decision is documented and bounded, not hidden.
 
 **Money equation** — every pound accounted for, two ways:
 
@@ -369,6 +392,7 @@ docker compose down -v                    # tear down
 - Unknown/Guest member for missing customers: revenue kept, FK intact ([ADR 0005](docs/adr/0005-unknown-customer-member.md)).
 - Cancellations as flagged returns: net revenue, not overstated ([ADR 0006](docs/adr/0006-cancellations-as-returns.md)).
 - UCI over Olist: CC BY 4.0 + no-account download ([ADR 0007](docs/adr/0007-uci-not-olist.md)).
+- Exact duplicates quarantined, split cross-sheet vs within-sheet with revenue sensitivity ([ADR 0008](docs/adr/0008-exact-duplicates.md)).
 - PostgreSQL + stored procedures over SQL Server/dbt: SQL depth first ([ADR 0001](docs/adr/0001-postgresql-not-sql-server.md), [0002](docs/adr/0002-stored-procedures-not-dbt.md)).
 
 ## What I'd improve next / in production
@@ -411,3 +435,9 @@ watermarks, quarantine and audit design, data-quality engineering with
 measured defect detection, source-to-target reconciliation, Docker
 Compose, Python data generation and test automation (pytest), and CI with
 GitHub Actions.
+
+## License
+
+MIT — see [LICENSE](LICENSE). The UCI Online Retail II dataset itself
+is CC BY 4.0 (Chen, D. (2012), doi:10.24432/C5CG6D) and is downloaded
+at run time, never committed.

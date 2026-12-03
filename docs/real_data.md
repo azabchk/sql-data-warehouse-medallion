@@ -68,13 +68,22 @@ revenue if loaded as-is.
 
 | Decision | Rows | Value (GBP) |
 |---|---:|---:|
-| Quarantine `duplicate_exact_row` (incl. sheet overlap) | 34,335 | +431,716.87 |
+| Quarantine `duplicate_exact_row` — cross-sheet (sheet overlap) | 22,523 | +377,488.45 |
+| Quarantine `duplicate_exact_row` — within-sheet repeats | 11,812 | +54,228.42 |
 | Quarantine `non_product_stock_code` (POST/DOT postage, M manual, C2 carriage, D discount, S samples, BANK CHARGES, AMAZONFEE, ADJUST, CRUK, B bad debt, TEST001/2, gift vouchers — enumerated from the data) | 5,801 | −71,865.37 |
 | Quarantine `negative_quantity_non_cancellation` (stock adjustments; all priced 0) | 3,391 | 0.00 |
 | Keep cancellations as flagged returns (`fact_returns`) | 17,915 | −716,462.57 |
 | Keep missing Customer ID as Unknown/Guest (key −1) instead of quarantining | 229,600 | +2,568,806.36 net kept |
 | Keep zero-price lines, flagged `is_zero_price` | 2,572 | 0.00 |
 | Keep missing description (product name unknown) | 1,608 | — |
+
+Duplicate split ([ADR 0008](adr/0008-exact-duplicates.md)): all
+22,523 cross-sheet duplicates are the December-2010 sheet overlap
+("Year 2009-2010" → "Year 2010-2011") — the same lines published
+twice. The 11,812 within-sheet repeats (6,865 + 4,947 by sheet) are
+quarantined as probable double-posts; keeping them (other rules
+still applied) would add £53,862.45 for a net of £18,981,261.50
+(+0.28%).
 
 Before/after: bronze raw line value **£19,287,250.57** → gold net
 revenue **£18,927,399.05**. The £359,851.52 difference is exactly the
@@ -138,7 +147,8 @@ Result (actual run, 2026-12-03):
 | | Rows | GBP |
 |---|---:|---:|
 | Bronze read | 1,067,371 | 19,287,250.57 raw |
-| Quarantine `duplicate_exact_row` | 34,335 | +431,716.87 |
+| Quarantine `duplicate_exact_row` — cross-sheet (sheet overlap) | 22,523 | +377,488.45 |
+| Quarantine `duplicate_exact_row` — within-sheet repeats | 11,812 | +54,228.42 |
 | Quarantine `non_product_stock_code` | 5,801 | −71,865.37 |
 | Quarantine `negative_quantity_non_cancellation` | 3,391 | 0.00 |
 | Kept (silver) | 1,023,844 | — |

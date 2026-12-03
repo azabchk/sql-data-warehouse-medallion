@@ -1,5 +1,22 @@
 # Changelog
 
+## v2.1.2 — 2026-12-03
+
+Presentation + duplicate-decision audit; no pipeline or number changes.
+
+- MIT `LICENSE` added and referenced from the README (UCI data
+  remains CC BY 4.0, downloaded, never committed).
+- README and repo description now lead with the strongest evidence —
+  real UCI net revenue £18,927,399.05 independently verified, blind
+  test 89.2% → 537/537 — and the 414/414 injected-defect result is
+  labelled what it is: a design test.
+- Static coverage badge removed; coverage is measured in CI and
+  published as the `coverage.xml` artifact, so it cannot go stale.
+- Exact duplicates split with real counts ([ADR 0008](docs/adr/0008-exact-duplicates.md)):
+  22,523 cross-sheet sheet-overlap rows (£377,488.45) vs 11,812
+  within-sheet repeats (£54,228.42); keeping the within-sheet repeats
+  would put net revenue at £18,981,261.50 (+0.28%).
+
 ## v2.1.1 — 2026-12-03
 
 Consistency + verification polish; no pipeline or demo-number changes.
