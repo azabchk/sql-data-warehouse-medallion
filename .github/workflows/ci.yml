@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  warehouse:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: warehouse
+          POSTGRES_PASSWORD: warehouse
+          POSTGRES_DB: warehouse
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U warehouse -d warehouse"
+          --health-interval 2s
+          --health-timeout 2s
+          --health-retries 30
+    env:
+      PGPASSWORD: warehouse
+      DATABASE_URL: postgresql://warehouse:warehouse@localhost:5432/warehouse
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Python dependencies
+        run: pip install -r requirements-dev.txt
+      - name: Regenerate source data (deterministic)
+        run: python scripts/generate_source_data.py
+      - name: Run medallion pipeline
+        run: |
+          for f in sql/00_init_schemas.sql \
+                   sql/bronze/01_ddl_bronze.sql \
+                   sql/bronze/02_load_bronze.sql \
+                   sql/silver/01_ddl_silver.sql \
+                   sql/silver/02_load_silver.sql \
+                   sql/gold/01_ddl_gold.sql; do
+            echo ">> $f"
+            psql -v ON_ERROR_STOP=1 -h localhost -U warehouse -d warehouse -f "$f"
+          done
+      # Quality gate: run_quality_checks.py exits non-zero if any check
+      # FAILs, which fails this job. Same for the defect report.
+      - name: Data-quality checks (gate)
+        run: python scripts/run_quality_checks.py
+      - name: Defect detection report (gate)
+        run: python scripts/defect_report.py
+      - name: Tests
+        run: pytest -q
