@@ -1,0 +1,13 @@
+category_id,category,subcategory,maintenance_required
+CAT-01,Bikes,Road Bikes,Yes
+CAT-02,Bikes,Mountain Bikes,Yes
+CAT-03,Bikes,Touring Bikes,Yes
+CAT-04,Components,Frames,No
+CAT-05,Components,Wheels,No
+CAT-06,Components,Brakes,Yes
+CAT-07,Clothing,Jerseys,No
+CAT-08,Clothing,Shorts,Yes
+CAT-09,Accessories,Helmets,No
+CAT-10,Accessories,Lights,No
+CAT-11,Accessories,Locks,Yes
+CAT-12,Accessories,Bags,Yes

@@ -1,0 +1,15 @@
+{
+  "duplicate_customers": 25,
+  "null_customer_ids": 10,
+  "duplicate_products": 10,
+  "negative_product_costs": 4,
+  "duplicate_sales": 50,
+  "orphan_customer_sales": 40,
+  "orphan_product_sales": 40,
+  "invalid_order_dates": 30,
+  "inconsistent_sales_amounts": 100,
+  "null_sales_amounts": 50,
+  "duplicate_locations": 20,
+  "duplicate_demographics": 15,
+  "future_birth_dates": 20
+}
