@@ -1,4 +1,4 @@
-.PHONY: run quality test generate down contracts holdout benchmark report chart lint
+.PHONY: run quality test generate down contracts holdout benchmark report chart lint real-download real-run
 
 run:
 	./scripts/run_pipeline.sh
@@ -33,3 +33,10 @@ lint:
 
 down:
 	docker compose down -v
+
+# Real-data mode (v2.1, UCI Online Retail II) — separate from the demo
+real-download:
+	python3 scripts/download_real_data.py
+
+real-run:
+	python3 scripts/run_real_pipeline.py

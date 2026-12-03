@@ -7,3 +7,6 @@ reports/
 .coverage
 coverage.xml
 htmlcov/
+
+# Real dataset is re-downloadable (CC BY 4.0); never commit raw data
+data/real/

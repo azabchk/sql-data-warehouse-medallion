@@ -1,6 +1,7 @@
-psycopg2-binary>=2.9
-pytest>=8.0
-pytest-cov>=5.0
-PyYAML>=6.0
-ruff>=0.6
-sqlfluff>=3.0
+psycopg2-binary==2.9.13
+pytest==9.2.0
+pytest-cov==7.1.0
+PyYAML==6.0.4
+ruff==0.17.6
+sqlfluff==4.5.0
+openpyxl==3.1.5
