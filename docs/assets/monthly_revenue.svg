@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="420" viewBox="0 0 960 420">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="56" y="30" font-family="sans-serif" font-size="18" font-weight="bold" fill="#1a1a1a">Monthly revenue (gold.fact_sales, synthetic demo data)</text>
+<rect x="57.0" y="64.3" width="23.7" height="299.7" fill="#2f6f4f"><title>2023-01: 1,185,722.00</title></rect>
+<text x="68.8" y="382" font-family="sans-serif" font-size="11" fill="#444" text-anchor="middle">2023-01</text>
+<rect x="82.7" y="137.0" width="23.7" height="227.0" fill="#2f6f4f"><title>2023-02: 898,083.49</title></rect>
+<rect x="108.4" y="129.1" width="23.7" height="234.9" fill="#2f6f4f"><title>2023-03: 929,452.06</title></rect>
+<rect x="134.1" y="120.1" width="23.7" height="243.9" fill="#2f6f4f"><title>2023-04: 964,982.00</title></rect>
+<text x="145.9" y="382" font-family="sans-serif" font-size="11" fill="#444" text-anchor="middle">2023-04</text>
+<rect x="159.8" y="103.3" width="23.7" height="260.7" fill="#2f6f4f"><title>2023-05: 1,031,238.32</title></rect>
+<rect x="185.5" y="132.7" width="23.7" height="231.3" fill="#2f6f4f"><title>2023-06: 915,035.23</title></rect>
+<rect x="211.2" y="60.6" width="23.7" height="303.4" fill="#2f6f4f"><title>2023-07: 1,200,338.63</title></rect>
+<text x="223.0" y="382" font-family="sans-serif" font-size="11" fill="#444" text-anchor="middle">2023-07</text>
+<rect x="236.9" y="145.3" width="23.7" height="218.7" fill="#2f6f4f"><title>2023-08: 865,303.98</title></rect>
+<rect x="262.6" y="116.5" width="23.7" height="247.5" fill="#2f6f4f"><title>2023-09: 979,150.91</title></rect>
+<rect x="288.3" y="79.6" width="23.7" height="284.4" fill="#2f6f4f"><title>2023-10: 1,125,248.22</title></rect>
+<text x="300.1" y="382" font-family="sans-serif" font-size="11" fill="#444" text-anchor="middle">2023-10</text>
+<rect x="314.0" y="130.2" width="23.7" height="233.8" fill="#2f6f4f"><title>2023-11: 925,115.94</title></rect>
+<rect x="339.7" y="175.6" width="23.7" height="188.4" fill="#2f6f4f"><title>2023-12: 745,255.07</title></rect>
+<rect x="365.4" y="77.5" width="23.7" height="286.5" fill="#2f6f4f"><title>2024-01: 1,133,436.66</title></rect>
+<text x="377.2" y="382" font-family="sans-serif" font-size="11" fill="#444" text-anchor="middle">2024-01</text>
+<rect x="391.1" y="133.5" width="23.7" height="230.5" fill="#2f6f4f"><title>2024-02: 912,102.27</title></rect>
+<rect x="416.8" y="122.7" width="23.7" height="241.3" fill="#2f6f4f"><title>2024-03: 954,609.14</title></rect>
+<rect x="442.5" y="129.5" width="23.7" height="234.5" fill="#2f6f4f"><title>2024-04: 927,772.48</title></rect>
+<text x="454.3" y="382" font-family="sans-serif" font-size="11" fill="#444" text-anchor="middle">2024-04</text>
+<rect x="468.2" y="115.6" width="23.7" height="248.4" fill="#2f6f4f"><title>2024-05: 982,769.04</title></rect>
+<rect x="493.8" y="135.6" width="23.7" height="228.4" fill="#2f6f4f"><title>2024-06: 903,557.53</title></rect>
+<rect x="519.5" y="127.6" width="23.7" height="236.4" fill="#2f6f4f"><title>2024-07: 935,234.00</title></rect>
+<text x="531.4" y="382" font-family="sans-serif" font-size="11" fill="#444" text-anchor="middle">2024-07</text>
+<rect x="545.2" y="127.1" width="23.7" height="236.9" fill="#2f6f4f"><title>2024-08: 937,125.72</title></rect>
+<rect x="570.9" y="137.1" width="23.7" height="226.9" fill="#2f6f4f"><title>2024-09: 897,514.13</title></rect>
+<rect x="596.6" y="124.3" width="23.7" height="239.7" fill="#2f6f4f"><title>2024-10: 948,238.17</title></rect>
+<text x="608.5" y="382" font-family="sans-serif" font-size="11" fill="#444" text-anchor="middle">2024-10</text>
+<rect x="622.3" y="109.8" width="23.7" height="254.2" fill="#2f6f4f"><title>2024-11: 1,005,593.55</title></rect>
+<rect x="648.0" y="112.8" width="23.7" height="251.2" fill="#2f6f4f"><title>2024-12: 993,938.69</title></rect>
+<rect x="673.7" y="109.9" width="23.7" height="254.1" fill="#2f6f4f"><title>2025-01: 1,005,240.71</title></rect>
+<text x="685.6" y="382" font-family="sans-serif" font-size="11" fill="#444" text-anchor="middle">2025-01</text>
+<rect x="699.4" y="102.0" width="23.7" height="262.0" fill="#2f6f4f"><title>2025-02: 1,036,736.32</title></rect>
+<rect x="725.1" y="132.6" width="23.7" height="231.4" fill="#2f6f4f"><title>2025-03: 915,483.45</title></rect>
+<rect x="750.8" y="132.9" width="23.7" height="231.1" fill="#2f6f4f"><title>2025-04: 914,368.34</title></rect>
+<text x="762.7" y="382" font-family="sans-serif" font-size="11" fill="#444" text-anchor="middle">2025-04</text>
+<rect x="776.5" y="130.0" width="23.7" height="234.0" fill="#2f6f4f"><title>2025-05: 925,845.01</title></rect>
+<rect x="802.2" y="56.0" width="23.7" height="308.0" fill="#2f6f4f"><title>2025-06: 1,218,555.43</title></rect>
+<rect x="827.9" y="127.4" width="23.7" height="236.6" fill="#2f6f4f"><title>2025-07: 936,103.90</title></rect>
+<text x="839.8" y="382" font-family="sans-serif" font-size="11" fill="#444" text-anchor="middle">2025-07</text>
+<rect x="853.6" y="95.9" width="23.7" height="268.1" fill="#2f6f4f"><title>2025-08: 1,060,892.09</title></rect>
+<rect x="879.3" y="125.2" width="23.7" height="238.8" fill="#2f6f4f"><title>2025-09: 944,937.16</title></rect>
+<line x1="56" y1="364" x2="904" y2="364" stroke="#999"/>
+<text x="56" y="48" font-family="sans-serif" font-size="12" fill="#444">peak month 1,218,555</text>
+</svg>
